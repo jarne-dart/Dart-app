@@ -620,3 +620,174 @@ grant execute on function public.dart_admin_reset_stats(uuid, uuid)  to anon, au
 grant execute on function public.dart_admin_unfreeze(uuid, uuid)     to anon, authenticated;
 grant execute on function public.dart_admin_delete_h100(uuid, uuid)  to anon, authenticated;
 grant execute on function public.dart_admin_delete_player(uuid, uuid) to anon, authenticated;
+
+-- =====================================================================
+-- ERWEITERUNG 4: Fernduelle (Leg für Leg, ohne dass beide gleichzeitig online sein müssen)
+-- (darf mehrfach ausgeführt werden)
+-- Ablauf: Spieler A nimmt ein Leg allein auf. Spieler B spielt später gegen diese Aufnahme ("Geist").
+-- Danach nimmt B das nächste Leg auf, und A spielt gegen B, usw. bis einer genug Legs hat.
+-- =====================================================================
+create table if not exists public.dart_duels (
+  id         uuid primary key default gen_random_uuid(),
+  a          uuid not null references public.dart_players(id) on delete cascade,
+  b          uuid not null references public.dart_players(id) on delete cascade,
+  cfg        jsonb not null,
+  legs       jsonb not null default '[]'::jsonb,
+  turn       uuid,
+  status     text not null default 'open',
+  winner     uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.dart_duels enable row level security;
+revoke all on public.dart_duels from anon, authenticated;
+create index if not exists dart_duels_a_idx on public.dart_duels (a, updated_at desc);
+create index if not exists dart_duels_b_idx on public.dart_duels (b, updated_at desc);
+
+-- Prüft eine Aufnahme: Liste von Aufnahmen, je 1 bis 3 Darts [Feld 0-25, Faktor 0-3]
+create or replace function public.dart_duel_rec_ok(p_rec jsonb)
+returns boolean language plpgsql immutable as $$
+declare v jsonb; d jsonb; n int := 0;
+begin
+  if p_rec is null or jsonb_typeof(p_rec) <> 'array' then return false; end if;
+  if jsonb_array_length(p_rec) < 1 or jsonb_array_length(p_rec) > 60 then return false; end if;
+  for v in select * from jsonb_array_elements(p_rec) loop
+    if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) < 1 or jsonb_array_length(v) > 3 then return false; end if;
+    for d in select * from jsonb_array_elements(v) loop
+      if jsonb_typeof(d) <> 'array' or jsonb_array_length(d) <> 2
+         or jsonb_typeof(d->0) <> 'number' or jsonb_typeof(d->1) <> 'number'
+         or (d->>0)::numeric not between 0 and 25 or (d->>1)::numeric not between 0 and 3 then return false; end if;
+      n := n + 1;
+    end loop;
+  end loop;
+  return n >= 3;
+end $$;
+revoke all on function public.dart_duel_rec_ok(jsonb) from public, anon, authenticated;
+
+-- Gemeinsame Sicht auf ein Duell für den anfragenden Spieler
+create or replace function public.dart_duel_view(p_me uuid, p_d public.dart_duels)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_side int; v_opp uuid; v_wa int := 0; v_wb int := 0; l jsonb; v_last jsonb; v_n int; v_phase text := 'wait'; v_opp_name text; v_opp_skin jsonb;
+begin
+  v_side := case when p_d.a = p_me then 0 else 1 end;
+  v_opp := case when v_side = 0 then p_d.b else p_d.a end;
+  select name, skin into v_opp_name, v_opp_skin from public.dart_players where id = v_opp;
+  for l in select * from jsonb_array_elements(p_d.legs) loop
+    if l->>'w' is not null and jsonb_typeof(l->'w') = 'number' then
+      if (l->>'w')::int = 0 then v_wa := v_wa + 1; else v_wb := v_wb + 1; end if;
+    end if;
+  end loop;
+  v_n := jsonb_array_length(p_d.legs);
+  v_last := p_d.legs -> (v_n - 1);
+  if p_d.status = 'open' and p_d.turn = p_me then
+    if jsonb_typeof(v_last->'rec') = 'null' then v_phase := 'record'; else v_phase := 'respond'; end if;
+  end if;
+  return jsonb_build_object('id', p_d.id, 'opp', v_opp_name, 'opp_skin', coalesce(v_opp_skin, '{}'::jsonb), 'side', v_side,
+    'cfg', p_d.cfg, 'wa', v_wa, 'wb', v_wb, 'status', p_d.status, 'phase', v_phase,
+    'leg', v_n, 'rec', case when v_phase = 'respond' then v_last->'rec' else null end,
+    'starter', (v_last->>'s')::int, 'win_side', case when p_d.winner is null then null when p_d.winner = p_d.a then 0 else 1 end,
+    'updated', p_d.updated_at);
+end $$;
+revoke all on function public.dart_duel_view(uuid, public.dart_duels) from public, anon, authenticated;
+
+-- Neues Duell: Der Herausforderer schickt gleich sein erstes aufgenommenes Leg mit
+create or replace function public.dart_duel_create(p_token uuid, p_opp text, p_cfg jsonb, p_rec jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_b uuid; v_d public.dart_duels%rowtype;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  select id into v_b from public.dart_players where lower(name) = lower(btrim(coalesce(p_opp,'')));
+  if v_b is null then return jsonb_build_object('error','no_opponent'); end if;
+  if v_b = v_me then return jsonb_build_object('error','self'); end if;
+  if jsonb_typeof(p_cfg) <> 'object' or (p_cfg->>'mode') not in ('301','501','701') or (p_cfg->>'legs') not in ('1','3','5') then
+    return jsonb_build_object('error','bad_cfg');
+  end if;
+  if not public.dart_duel_rec_ok(p_rec) then return jsonb_build_object('error','bad_rec'); end if;
+  if (select count(*) from public.dart_duels where status = 'open' and (a = v_me or b = v_me)) >= 12 then
+    return jsonb_build_object('error','too_many');
+  end if;
+  insert into public.dart_duels (a, b, cfg, legs, turn)
+    values (v_me, v_b, jsonb_build_object('mode', p_cfg->>'mode', 'legs', (p_cfg->>'legs')::int),
+            jsonb_build_array(jsonb_build_object('s', 0, 'rec', p_rec, 'w', null)), v_b)
+    returning * into v_d;
+  return jsonb_build_object('ok', true, 'duel', public.dart_duel_view(v_me, v_d));
+end $$;
+
+-- Meine Duelle (zuletzt geänderte zuerst)
+create or replace function public.dart_duel_list(p_token uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); r jsonb;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  select coalesce(jsonb_agg(public.dart_duel_view(v_me, d) order by d.updated_at desc), '[]'::jsonb) into r
+    from (select * from public.dart_duels where (a = v_me or b = v_me) and status <> 'declined' order by updated_at desc limit 30) d;
+  return jsonb_build_object('ok', true, 'duels', r);
+end $$;
+
+-- Ich habe gegen den Geist gespielt: p_win = Seite des Siegers (0 = Spieler a, 1 = Spieler b)
+create or replace function public.dart_duel_respond(p_token uuid, p_id uuid, p_win int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_d public.dart_duels%rowtype; v_side int; v_n int; v_last jsonb;
+        v_wa int := 0; v_wb int := 0; l jsonb; v_need int;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  select * into v_d from public.dart_duels where id = p_id for update;
+  if not found or (v_d.a <> v_me and v_d.b <> v_me) then return jsonb_build_object('error','not_found'); end if;
+  if v_d.status <> 'open' or v_d.turn <> v_me then return jsonb_build_object('error','not_your_turn'); end if;
+  if p_win not in (0,1) then return jsonb_build_object('error','bad_data'); end if;
+  v_side := case when v_d.a = v_me then 0 else 1 end;
+  v_n := jsonb_array_length(v_d.legs);
+  v_last := v_d.legs -> (v_n - 1);
+  if jsonb_typeof(v_last->'rec') = 'null' or (v_last->>'s')::int = v_side then return jsonb_build_object('error','not_your_turn'); end if;
+  v_d.legs := jsonb_set(v_d.legs, array[(v_n - 1)::text, 'w'], to_jsonb(p_win));
+  for l in select * from jsonb_array_elements(v_d.legs) loop
+    if jsonb_typeof(l->'w') = 'number' then if (l->>'w')::int = 0 then v_wa := v_wa + 1; else v_wb := v_wb + 1; end if; end if;
+  end loop;
+  v_need := ((v_d.cfg->>'legs')::int + 1) / 2;
+  if v_wa >= v_need or v_wb >= v_need then
+    update public.dart_duels set legs = v_d.legs, status = 'done', turn = null,
+           winner = case when v_wa >= v_need then a else b end, updated_at = now() where id = p_id returning * into v_d;
+  else
+    -- nächstes Leg beginnt die andere Seite (also ich), und ich nehme es auf
+    v_d.legs := v_d.legs || jsonb_build_array(jsonb_build_object('s', v_side, 'rec', null, 'w', null));
+    update public.dart_duels set legs = v_d.legs, turn = v_me, updated_at = now() where id = p_id returning * into v_d;
+  end if;
+  return jsonb_build_object('ok', true, 'duel', public.dart_duel_view(v_me, v_d));
+end $$;
+
+-- Ich nehme das nächste Leg auf
+create or replace function public.dart_duel_record(p_token uuid, p_id uuid, p_rec jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_d public.dart_duels%rowtype; v_side int; v_n int; v_last jsonb; v_other uuid;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  select * into v_d from public.dart_duels where id = p_id for update;
+  if not found or (v_d.a <> v_me and v_d.b <> v_me) then return jsonb_build_object('error','not_found'); end if;
+  if v_d.status <> 'open' or v_d.turn <> v_me then return jsonb_build_object('error','not_your_turn'); end if;
+  if not public.dart_duel_rec_ok(p_rec) then return jsonb_build_object('error','bad_rec'); end if;
+  v_side := case when v_d.a = v_me then 0 else 1 end;
+  v_other := case when v_side = 0 then v_d.b else v_d.a end;
+  v_n := jsonb_array_length(v_d.legs);
+  v_last := v_d.legs -> (v_n - 1);
+  if jsonb_typeof(v_last->'rec') <> 'null' or (v_last->>'s')::int <> v_side then return jsonb_build_object('error','not_your_turn'); end if;
+  update public.dart_duels set legs = jsonb_set(legs, array[(v_n - 1)::text, 'rec'], p_rec), turn = v_other, updated_at = now()
+   where id = p_id returning * into v_d;
+  return jsonb_build_object('ok', true, 'duel', public.dart_duel_view(v_me, v_d));
+end $$;
+
+-- Duell abbrechen oder ablehnen (nur solange es offen ist)
+create or replace function public.dart_duel_cancel(p_token uuid, p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token);
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  update public.dart_duels set status = 'declined', turn = null, updated_at = now()
+   where id = p_id and status = 'open' and (a = v_me or b = v_me);
+  return jsonb_build_object('ok', true);
+end $$;
+
+grant execute on function public.dart_duel_create(uuid, text, jsonb, jsonb) to anon, authenticated;
+grant execute on function public.dart_duel_list(uuid) to anon, authenticated;
+grant execute on function public.dart_duel_respond(uuid, uuid, int) to anon, authenticated;
+grant execute on function public.dart_duel_record(uuid, uuid, jsonb) to anon, authenticated;
+grant execute on function public.dart_duel_cancel(uuid, uuid) to anon, authenticated;

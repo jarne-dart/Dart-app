@@ -122,6 +122,17 @@ Alle Konten und Profile ansehen:
     select name, is_public, updated_at from public.dart_players order by name;
 
 
+FERNDUELLE (neu)
+----------------
+Für Fernduelle muss der aktuelle Inhalt von supabase-setup.sql noch einmal im SQL Editor
+ausgeführt werden (Abschnitt "ERWEITERUNG 4"). Das Skript darf beliebig oft laufen, bestehende
+Konten und Daten bleiben unverändert.
+So funktioniert es: Du spielst ein Leg allein, die App zeichnet deine Darts auf. Dein Gegner
+spielt später gegen diese Aufnahme. Danach nimmt er das nächste Leg auf und du spielst dagegen.
+Beide müssen dafür nie gleichzeitig online sein. Ergebnisse stammen von den Geräten der Spieler.
+Der Server prüft das Format der Aufnahmen und wer an der Reihe ist, kann aber nicht nachprüfen,
+ob jemand beim Nachspielen schummelt.
+
 GRENZEN
 -------
 - Statistiken werden nach jedem Spiel hochgeladen, wenn du angemeldet bist und Internet
