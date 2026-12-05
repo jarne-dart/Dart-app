@@ -393,6 +393,23 @@ table.lb td{padding:7px 4px;border-top:1px solid var(--line)}table.lb tr.me td{c
 input[data-du]{width:100%}
 .stbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}.stbl th,.stbl td{padding:6px 4px;text-align:center}.stbl td:nth-child(2),.stbl th:nth-child(2){text-align:left}
 .clad.now{border-left-color:var(--accent)}
+
+.hlist{max-height:46vh;overflow:auto;margin-bottom:10px}
+.hrow{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;background:var(--panel);border:0;border-radius:10px;color:var(--text);padding:9px 10px;margin-bottom:5px;font:inherit}
+.hrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hrow span{color:var(--muted);font-size:14px}.hrow em{font-style:normal;font-weight:800}
+.hrow.now{outline:2px solid var(--accent)}.hrow.later{opacity:.45}
+
+.scbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.scbtns.c3{grid-template-columns:1fr 1fr 1fr}
+.scbtns button{padding:20px 6px;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:16px;color:#fff}
+.scbtns .sct{background:var(--good)}.scbtns .scs{background:var(--accent);color:#fff}.scbtns .scn{background:var(--panel2);color:var(--text)}.scbtns .scm{background:var(--panel);color:var(--muted)}
+.dbhist i.s{background:var(--accent);color:#fff}.ctc.done{opacity:.65}
+.lbrow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;background:var(--panel);border-radius:10px;padding:9px 10px;margin-bottom:5px}.lbrow.me{outline:2px solid var(--accent)}.lbrow em{font-style:normal;font-weight:800}
+.ratbig{text-align:center;margin:10px 0}.ratbig b{display:block;font-size:64px;line-height:1.05;font-weight:800;color:var(--accent)}.ratbig span{display:block;margin:2px 0 10px}.ratbig small{display:block;color:var(--muted)}
+.bdg{font-style:normal;background:var(--bad,#d33b3b);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px;margin-left:3px}
+.chatbox{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:70vh;flex-direction:column;background:var(--bg);border-top:2px solid var(--accent);box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+.chhd{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}.chlist{overflow:auto;padding:0 12px;min-height:120px;max-height:36vh}
+.chm{background:var(--panel);border-radius:12px;padding:7px 10px;margin:0 40px 6px 0;word-break:break-word}.chm.me{background:var(--accent);color:#fff;margin:0 0 6px 40px}.chm small{display:block;font-size:11px;opacity:.75}.chm.empty{color:var(--muted);margin:0}
+.chq{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px}.chin{display:flex;gap:8px;padding:6px 12px 12px}.chin input{flex:1;min-width:0}.chin button{margin:0;padding:10px 16px;width:auto}
 </style>
 </head>
 <body>
@@ -523,6 +540,8 @@ const emptyStats=()=>({
   rec:{n180:0,n140:0,n100:0,co:0,coT:0,l301:0,l301T:0,l501:0,l501T:0,l701:0,l701T:0,avg:0,avgT:0,ws:0,wc:0},
   dbl:{s:0,b:0,f:{}},
   tr:{w:0,p:0,dw:0,dp:0,gw:0,gp:0},
+  sc:{a20:0,t20:0,s20:0,a19:0,t19:0,s19:0,a18:0,t18:0,s18:0,n:0,bt:0},
+  rt:{r:1000,n:0,w:0,l:0,pk:1000,rx:1000,nx:0,rc:1000,nc:0,rk:1000,nk:0,h:[]},
   fields:{}
 });
 function normDblF(f){
@@ -550,6 +569,9 @@ function normStats(s){
       for(const f of Object.keys(e[k])) if(Number.isFinite(s[k][f])) e[k][f]=s[k][f];
     e.fields=normFields(s.fields);
     e.dbl.f=normDblF(s.dbl&&s.dbl.f);
+    e.rt.h=(s.rt&&Array.isArray(s.rt.h)?s.rt.h:[]).filter(v=>Number.isFinite(v)&&v>=100&&v<=3500).map(Math.round).slice(-40);
+    ['r','pk','rx','rc','rk'].forEach(k=>{e.rt[k]=Math.max(100,Math.min(3500,Math.round(e.rt[k])));});
+    Object.keys(e.sc).forEach(k=>{e.sc[k]=Math.max(0,Math.min(1e6,Math.round(e.sc[k])));});
   }
   return e;
 }
@@ -697,11 +719,21 @@ function mergeCar(a,b){
 const carRP=car=>CAR_IDS.reduce((s,id)=>s+(car.t[id]?carPts(CAR_T[id],car.t[id].b):0),0);
 const carCoinsEarned=car=>CAR_IDS.reduce((s,id)=>s+(car.t[id]?carCoinsOf(CAR_T[id],car.t[id].b):0),0);
 const carBest=(car,id)=>car.t[id]?car.t[id].b:0;
-function carTierOpen(car,t){return t===0||carRP(car)>=CAR_TIER_RP[t];}
+/* Jedes Turnier hat sein eigenes Ziel: so viele Runden musst du darin mindestens gewinnen.
+   Die Ziele steigen mit der Stufe, das letzte Turnier jeder Stufe verlangt mindestens das Finale. */
+const CAR_REQ={'0.1':1,'0.2':1,'0.3':2,'1.1':1,'1.2':2,'1.3':3,'2.1':2,'2.2':2,'2.3':3,'3.1':2,'3.2':3,'3.3':4,'4.1':3,'4.2':3,'4.3':5,
+  '5.1':3,'5.2':4,'5.3':5,'6.1':3,'6.2':4,'6.3':5,'7.1':4,'7.2':4,'7.3':5,'8.1':3,'8.2':4,'8.3':5,'9.1':4,'9.2':4,'9.3':6,
+  '10.1':4,'10.2':5,'10.3':6,'11.1':3,'11.2':7};
+const carReq=tr=>Math.min(tr.R,CAR_REQ[tr.id]||1);
+const carMet=(car,tr)=>!!car.t[tr.id]&&car.t[tr.id].b>=carReq(tr);
+const carReqText=tr=>{const q=carReq(tr);return q>=tr.R?'das Turnier gewinnen':carRoundName(tr,q)+' erreichen';};
+const carTierMet=(car,t)=>CAR_BY_TIER[t].filter(x=>carMet(car,x)).length;
+/* Eine Stufe öffnet sich erst, wenn in jedem Turnier der Stufe davor das Ziel erreicht ist */
+function carTierOpen(car,t){return t===0||(carTierOpen(car,t-1)&&carTierMet(car,t-1)===CAR_BY_TIER[t-1].length);}
 /* Gibt '' zurück, wenn das Turnier offen ist, sonst den Grund */
 function carLock(car,tr){
-  if(!carTierOpen(car,tr.tier)) return 'Ab '+CAR_TIER_RP[tr.tier]+' Rangpunkten';
-  if(tr.idx>0){const pv=CAR_BY_TIER[tr.tier][tr.idx-1],need=Math.ceil(pv.R/2);if(carBest(car,pv.id)<need) return 'Erreiche bei „'+pv.n+'“ mindestens '+(need>=pv.R?'das Finale':'Runde '+(need+1));}
+  if(!carTierOpen(car,tr.tier)) return 'Schließe zuerst die vorherige Stufe ab';
+  if(tr.idx>0){const pv=CAR_BY_TIER[tr.tier][tr.idx-1];if(!carMet(car,pv)) return 'Ziel bei „'+pv.n+'“: '+carReqText(pv);}
   return '';
 }
 /* Spielstand abgleichen: Coins und Teile ergeben sich immer aus den Ergebnissen */
@@ -776,7 +808,11 @@ const ACH=[
   {id:'lt5',n:'Serien-Sieger',d:'5 Turniere oder Ligen gewinnen',coins:600,cur:u=>u.st.tr.w,max:5},
   {id:'du1',n:'Fernduell gewonnen',d:'Ein Fernduell gewinnen',coins:100,cur:u=>u.st.tr.dw,max:1},
   {id:'du5',n:'Fernduell-Profi',d:'5 Fernduelle gewinnen',coins:400,cur:u=>u.st.tr.dw,max:5},
-  {id:'gh1',n:'Geisterjäger',d:'Gegen deinen eigenen Geist gewinnen',coins:100,cur:u=>u.st.tr.gw,max:1}
+  {id:'gh1',n:'Geisterjäger',d:'Gegen deinen eigenen Geist gewinnen',coins:100,cur:u=>u.st.tr.gw,max:1},
+  {id:'sc5',n:'Triple-Schüler',d:'5 Scoring-Trainings',coins:100,cur:u=>u.st.sc?u.st.sc.n:0,max:5},
+  {id:'sc12',n:'Zielgenau',d:'12 Triples in einer 30-Dart-Einheit',coins:300,cur:u=>u.st.sc?u.st.sc.bt:0,max:12},
+  {id:'r12',n:'Rating 1200',d:'Erreiche ein Rating von 1200',coins:150,cur:u=>u.st.rt?Math.min(1200,u.st.rt.pk):0,max:1200},
+  {id:'r15',n:'Rating 1500',d:'Erreiche ein Rating von 1500',coins:500,cur:u=>u.st.rt?Math.min(1500,u.st.rt.pk):0,max:1500}
 ];
 ACH.forEach(a=>{a.max=a.max||1;});
 const ACH_IDS=ACH.map(a=>a.id);
@@ -784,7 +820,8 @@ const ACH_IDS=ACH.map(a=>a.id);
 const DG=[
   {id:'g3',n:'Spiele 3 Partien (301–701)',k:'g',t:3,coins:40},{id:'w1',n:'Gewinne eine Partie',k:'w',t:1,coins:40},
   {id:'t5',n:'Wirf 5 Aufnahmen mit 100 oder mehr',k:'t',t:5,coins:50},{id:'d30',n:'Wirf 30 Darts im Doppel-Training',k:'d',t:30,coins:60},
-  {id:'tr1',n:'Spiele ein Karriere-Match',k:'tr',t:1,coins:50},{id:'fr1',n:'Spiele ein Turnier- oder Fernduell-Match',k:'fr',t:1,coins:60}
+  {id:'tr1',n:'Spiele ein Karriere-Match',k:'tr',t:1,coins:50},{id:'fr1',n:'Spiele ein Turnier- oder Fernduell-Match',k:'fr',t:1,coins:60},
+  {id:'s30',n:'Wirf 30 Darts im Scoring-Training',k:'sc',t:30,coins:50}
 ];
 const DG_IDS=DG.map(x=>x.id);
 function dgToday(day){
@@ -793,7 +830,7 @@ function dgToday(day){
   return out;
 }
 function normDg(d){
-  const o={day:'',c:{g:0,w:0,t:0,d:0,tr:0,fr:0},done:[]};
+  const o={day:'',c:{g:0,w:0,t:0,d:0,tr:0,fr:0,sc:0},done:[]};
   if(d&&typeof d==='object'){
     if(typeof d.day==='string') o.day=d.day.slice(0,10);
     if(d.c&&typeof d.c==='object') Object.keys(o.c).forEach(k=>{if(Number.isFinite(d.c[k])&&d.c[k]>0) o.c[k]=Math.min(9999,Math.round(d.c[k]));});
@@ -1149,6 +1186,7 @@ function newGame(cfg){
     G.phase='kpick';
   }
   HIST=[];committed=null;ui.edit=null;
+  if(isStd(mode)){G.al=[[2,G.players.map(q=>q.score)]];G.al0=1;}
   if(!G.bull&&G.phase==='throw') speak(CL().go+' '+CL().begins(cur().name));
 }
 function snapshot(){HIST.push(JSON.stringify(G));}
@@ -1241,6 +1279,7 @@ function commitStats(){
   if(committed||!G) return;
   committed={backup:JSON.stringify(STORE),gid:G.gid,gain:{},notes:{}};
   if(G.duel&&G.duel.kind==='rec'){duelGameOver();return;}
+  try{rpSave(G);}catch(e){}
   const m=G.cfg.mode;
   G.players.forEach((p,i)=>{
     const u=statUser(p);
@@ -1268,11 +1307,15 @@ function commitStats(){
     if(G.career&&i===0) notes.push(...dgBump(u,'tr',1));
     if((G.tour||G.duel)&&!p.bot) notes.push(...dgBump(u,'fr',1));
     if(G.ghostGame&&i===0){u.st.tr.gp++;if(win){u.st.tr.gw++;}}
+    {const rn=ratUpdate(u,G,i,win);if(rn) notes.push(rn);}
+    if(is121(m)) notes.push(...planMark(u,'f121'));
+    if(isStd(m)&&G.players.length>1) notes.push(...planMark(u,'game'));
     notes.push(...achSync(u));
     if(notes.length) committed.notes[u.id]=notes;
     u.games=[{t:Date.now(),mode:m,win,vs:G.players.filter((_,j)=>j!==i).map(q=>q.name).join(', '),
       avg:isStd(m)&&p.darts?Math.round(p.pts/p.darts*30)/10:null,co:isStd(m)&&p.dAtt?Math.round(p.dHit/p.dAtt*100):null}].concat(u.games||[]).slice(0,5);
   });
+  delete G.rt0;
   careerRecord();
   tourRecord();
   duelGameOver();
@@ -1338,6 +1381,7 @@ function legWon(i){
   const g=G,m=g.match,n=g.players.length;
   if(isStd(g.cfg.mode)){
     const pw=g.players[i],first=(m.first+m.totalLegs)%n===i;
+    logAct([3,i]);
     pw.vis.push(g.turn.map(d=>[d.n,d.m]));pw.co=Math.max(pw.co||0,g.turnStart||0);
     const dts=pw.vis.reduce((a,v)=>a+v.length,0);
     if(pw.out==='double'&&(!pw.ld||dts<pw.ld)){pw.ld=dts;pw.lbv=pw.vis.map(v=>v.slice());pw.lbf=first?1:0;}
@@ -1367,6 +1411,7 @@ function nextLeg(){
   g.cur=(m.first+m.totalLegs)%g.players.length;
   g.turn=[];g.turnPts=0;g.bust=false;g.checked=false;g.phase='throw';g.turnStart=cur().score;g.marks=[];g.ev=[];
   g.lastText=`Neues Leg: ${cur().name} beginnt`;
+  logAct([2,g.players.map(q=>q.score)]);g.al0=(g.al||[]).length;
 }
 
 /* Wurf auf ein Finish-Feld (für die Checkout-Quote) */
@@ -1458,6 +1503,7 @@ function throwDart(d,fromBot){
   if(cur().bot&&!fromBot) return;
   snapshot();
   d.val=d.n*d.m;
+  logAct([0,G.cur,d.n,d.m]);
   G.turn.push(d);
   if(ui.cfg.callDarts&&!REPLAY) speak(CL().dart(d));
   const key=fieldKey(d),pl=cur();
@@ -1480,6 +1526,7 @@ function nextPlayer(){
   if(!G||['over','legover','bull','bullwin','kpick'].includes(G.phase)) return;
   snapshot();
   const g=G,p=cur(),m=g.cfg.mode,wasBust=g.bust,wasPts=g.turnPts;
+  logAct([1,g.cur,g.bust?1:0,g.bust?0:g.turnPts]);
   const darts=g.turn.map(d=>d.void?'('+lbl(d)+')':lbl(d)).join(' ')||'–';
   /* Average: jede abgeschlossene Aufnahme zählt 3 Darts, auch wenn weniger geworfen wurden (z. B. Bust beim ersten Dart) */
   if(isStd(m)){
@@ -2224,6 +2271,7 @@ function netClose(keepErr){
   setTimeout(()=>{try{p&&p.destroy();}catch(e){}},300);
   if(!keepErr) NET.err='';
   ui.cfg.online=false;
+  if(CHAT.live) chatReset();
   ui.cfg.slots.forEach(s=>{if(s.remote){s.cid='';s.rname='';s.ruid=null;s.rsk=null;}});
 }
 const slotName=(s,i)=>s.remote?(s.rname||'Online'):s.bot?(s.bname||botLabel(s)):(findUser(s.uid)||{}).name||((s.guest||'').trim()||'Gast '+(i+1));
@@ -2280,6 +2328,7 @@ function hostMsg(conn,m){
     netSend(conn,{t:'joined',slot:i});
     netLobby();render();
   } else if(m.t==='call') hostCall(conn,m);
+  else if(m.t==='chat') hostChat(conn,m);
 }
 function hostDrop(conn){
   const cid=conn.__cid;
@@ -2379,6 +2428,7 @@ function guestMsg(m,to){
   else if(m.t==='state'){netApplyState(m.s);render();}
   else if(m.t==='say'){if(!SPK.muted&&typeof m.text==='string') say(m.text,{lang:m.lang,flush:!!m.flush});}
   else if(m.t==='cancel') speakCancel();
+  else if(m.t==='chat') guestChat(m);
   else if(m.t==='err'){clearTimeout(to);netClose();NET.err=String(m.msg||'Beitritt nicht möglich.');ui.screen='join';render();}
   else if(m.t==='end'){clearTimeout(to);const wasGame=!!G;netClose();NET.err='Der Host hat den Raum geschlossen.';G=null;HIST=[];ui.screen='home';render();}
 }
@@ -2638,12 +2688,12 @@ const ui={
   screen:'home',input:(typeof innerWidth!=='undefined'&&innerWidth>=700)?'board':'keys',mult:1,askMenu:false,
   newSlot:null,newText:'',err:'',focusNew:false,askDelete:null,msg:'',exportText:'',
   editUser:null,favErr:'',favScore:'',favRoute:'',hcOpen:null,fv:null,chartUser:null,chartMetric:'avg',chartRange:'day',chartSel:null,
-  cfg:{mode:'501',players:2,doubleOut:true,doubleIn:false,skip:false,attempts:10,easy:false,auto:true,bull:true,legsBo:1,setsBo:0,lives:3,caller:false,callDarts:false,callRest:true,callVoice:'',callRate:1,callPitch:1,theme:'pro',lang:'de',voice:'browser',voiceStrict:true,
+  cfg:{mode:'501',players:2,doubleOut:true,doubleIn:false,skip:false,attempts:10,easy:false,auto:true,bull:true,legsBo:1,setsBo:0,lives:3,hints:true,hintsPersonal:true,hintsN:2,caller:false,callDarts:false,callRest:true,callVoice:'',callRate:1,callPitch:1,theme:'pro',lang:'de',voice:'browser',voiceStrict:true,
        slots:[0,1,2,3].map(i=>({uid:null,guest:'Gast '+(i+1),bot:0,hc:cleanHc(null)}))}
 };
 function saveSetup(){
   const c=ui.cfg;
-  try{localStorage.setItem('dart-setup2',JSON.stringify({mode:c.mode,players:c.players,doubleOut:c.doubleOut,doubleIn:c.doubleIn,skip:c.skip,attempts:c.attempts,easy:c.easy,auto:c.auto,bull:c.bull,legsBo:c.legsBo,setsBo:c.setsBo,lives:c.lives,caller:c.caller,callDarts:c.callDarts,callRest:c.callRest,lang:c.lang,voice:c.voice,voiceStrict:c.voiceStrict,callVoice:c.callVoice,callRate:c.callRate,callPitch:c.callPitch,theme:c.theme,slots:c.slots.map(x=>({uid:x.uid,guest:x.guest,bot:x.bot,bavg:x.bavg,hc:x.hc}))}));}catch(e){}
+  try{localStorage.setItem('dart-setup2',JSON.stringify({mode:c.mode,players:c.players,doubleOut:c.doubleOut,doubleIn:c.doubleIn,skip:c.skip,attempts:c.attempts,easy:c.easy,auto:c.auto,bull:c.bull,legsBo:c.legsBo,setsBo:c.setsBo,lives:c.lives,hints:c.hints,hintsPersonal:c.hintsPersonal,hintsN:c.hintsN,caller:c.caller,callDarts:c.callDarts,callRest:c.callRest,lang:c.lang,voice:c.voice,voiceStrict:c.voiceStrict,callVoice:c.callVoice,callRate:c.callRate,callPitch:c.callPitch,theme:c.theme,slots:c.slots.map(x=>({uid:x.uid,guest:x.guest,bot:x.bot,bavg:x.bavg,hc:x.hc}))}));}catch(e){}
 }
 function loadSetup(){
   try{
@@ -2651,11 +2701,12 @@ function loadSetup(){
     if(!s||typeof s!=='object') return;
     if(s.mode in MODE_NAMES) c.mode=s.mode;
     if([1,2,3,4].includes(s.players)) c.players=s.players;
-    ['doubleOut','doubleIn','skip','easy','auto','bull','caller','callDarts','callRest','voiceStrict'].forEach(k=>{if(typeof s[k]==='boolean')c[k]=s[k];});
+    ['doubleOut','doubleIn','skip','easy','auto','bull','caller','callDarts','callRest','voiceStrict','hints','hintsPersonal'].forEach(k=>{if(typeof s[k]==='boolean')c[k]=s[k];});
     if([5,10,20].includes(s.attempts)) c.attempts=s.attempts;
     if([1,3,5,7,9,11].includes(s.legsBo)) c.legsBo=s.legsBo;
     if([0,3,5,7].includes(s.setsBo)) c.setsBo=s.setsBo;
     if([3,5,7].includes(s.lives)) c.lives=s.lives;
+    if([1,2,3].includes(s.hintsN)) c.hintsN=s.hintsN;
     if(s.lang==='de'||s.lang==='en') c.lang=s.lang;
     if(typeof s.callVoice==='string') c.callVoice=s.callVoice.slice(0,120);
     if(+s.callRate>=.6&&+s.callRate<=1.4) c.callRate=+s.callRate;
@@ -3192,21 +3243,40 @@ function figSkinOf(cv){
   if(!cv.__sk){try{cv.__sk=normSkin(JSON.parse(cv.dataset.sk));}catch(e){cv.__sk=normSkin(null);}}
   return cv.__sk;
 }
+const FIGIMG=new Map();
 function figTick(){
   FIG.raf=0;
-  let spin=false,more=false,drawn=0;
+  let spin=false,more=false;const t0=performance.now(),vh=window.innerHeight||800;
   try{
     document.querySelectorAll('canvas[data-fig],canvas[data-sk]').forEach(cv=>{
       const sp=cv.dataset.spin==='1',bu=cv.dataset.bust==='1';
       if(!sp&&cv.dataset.done) return;
-      if(!sp&&drawn>=6){more=true;return;}   // viele Vorschaubilder auf mehrere Bilder verteilen, damit nichts ruckelt
-      figDraw(cv,figSkinOf(cv),sp?FIG.yaw:(bu?.3:.45),bu?.05:.1,bu,sp);cv.dataset.done='1';if(sp) spin=true;else drawn++;
+      const r=cv.getBoundingClientRect();
+      if(r.width===0||r.bottom<-300||r.top>vh+300||r.right<-200||r.left>(window.innerWidth||600)+200) return;   // außerhalb des Bildschirms: erst beim Scrollen zeichnen
+      const k=figSkinOf(cv);
+      if(sp){
+        spin=true;
+        FIG.tk=(FIG.tk||0)+1;
+        if(FIG.slow&&FIG.tk%2) return;                        // auf langsamen Geräten nur jedes zweite Bild
+        const t=performance.now();
+        figDraw(cv,k,FIG.yaw,bu?.05:.1,bu,true);cv.dataset.done='1';
+        FIG.slow=performance.now()-t>9;
+        return;
+      }
+      const key=(cv.dataset.fig?'u'+cv.dataset.fig+JSON.stringify(k):cv.dataset.sk)+'|'+cv.width+'x'+cv.height+(bu?'b':'');
+      const hit=FIGIMG.get(key);
+      if(hit){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(hit,0,0);cv.dataset.done='1';return;}
+      if(performance.now()-t0>6){more=true;return;}          // pro Bild nur wenig Zeichenzeit, der Rest folgt
+      figDraw(cv,k,bu?.3:.45,bu?.05:.1,bu,false);cv.dataset.done='1';
+      try{const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;o.getContext('2d').drawImage(cv,0,0);FIGIMG.set(key,o);if(FIGIMG.size>200) FIGIMG.delete(FIGIMG.keys().next().value);}catch(e){}
     });
   }catch(e){}
-  if(spin&&!FIG.drag&&!FIG.quiet) FIG.yaw+=.014;
-  if(spin||more) FIG.raf=requestAnimationFrame(figTick);
+  const now=performance.now(),dt=Math.min(64,now-(FIG.lt||now));FIG.lt=now;
+  if(spin&&!FIG.drag&&!FIG.quiet) FIG.yaw+=dt*.00084;
+  if((spin&&(!FIG.quiet||FIG.drag))||more) FIG.raf=requestAnimationFrame(figTick);else FIG.lt=0;
 }
 function figKick(){try{if(!FIG.raf&&typeof requestAnimationFrame==='function') FIG.raf=requestAnimationFrame(figTick);}catch(e){}}
+try{addEventListener('scroll',figKick,{passive:true,capture:true});addEventListener('resize',figKick);}catch(e){}
 /* src: Benutzer-ID (Skin live aus dem Speicher) oder ein Skin-Objekt */
 const figCanvas=(src,w,h,o)=>{o=o||{};
   const a=typeof src==='string'?`data-fig="${esc(src)}"`:`data-sk="${esc(JSON.stringify(src||normSkin(null)))}"`;
@@ -3237,12 +3307,12 @@ function renderChar(){
   let body='';
   if(tab==='char'){
     const sw=(arr,key)=>arr.map(c=>`<button class="swatch ${u.skin[key]===c?'on':''}" style="background:${c}" data-act="skin-col" data-v="${key}:${c}" aria-label="Farbe ${c}"></button>`).join('')+`<label class="swatch pick" title="Eigene Farbe"><input type="color" data-skin="${key}" value="${u.skin[key]}">+</label>`;
-    const all=BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS);
-    const tot=BP_ITEMS.concat(EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS),have=tot.filter(x=>itemOwned(u.bp,x.id)).length;
+    const all=BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS);
+    const tot=BP_ITEMS.concat(EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS),have=tot.filter(x=>itemOwned(u.bp,x.id)).length;
     body=`<h2>Haarfarbe</h2><div class="swrow">${sw(HAIR_COLS,'hc')}</div>
       <h2>Hautfarbe</h2><div class="swrow">${sw(SKIN_COLS,'sc')}</div>
       ${SLOTS.map(([sl,nm])=>`<h2>${nm}</h2><div class="chips">${all.filter(x=>x.id.startsWith(sl+':')&&itemOwned(u.bp,x.id)).map(x=>`<button class="chip sm rar ${u.skin[sl]===x.id.split(':')[1]?'on':''}" style="--rc:${RAR[x.r||0][1]}" data-act="skin-set" data-v="${sl}:${x.id.split(':')[1]}">${esc(x.n)}</button>`).join('')}</div>`).join('')}
-      <div class="rules" style="margin-top:12px">Gesammelt: ${have} von ${tot.length} Teilen. Neue Teile gibt es im Battle Pass, im Shop und in „The 100“ als Monatsbelohnung. Die Farbe unter dem Teil zeigt die Seltenheit.</div>`;
+      <div class="rules" style="margin-top:12px">Gesammelt: ${have} von ${tot.length} Teilen. Neue Teile gibt es im Battle Pass, im Shop, in der Karriere, bei Erfolgen und Tagesbonus sowie in „The 100“ als Monatsbelohnung. Die Farbe unter dem Teil zeigt die Seltenheit.</div>`;
   } else if(tab==='shop'){
     const offer=shopToday();
     body=`<h2>Heutiges Angebot</h2><div class="rules" style="margin-bottom:10px">Jeden Tag um 0:00 Uhr (deutsche Zeit) gibt es neue Teile. Coins verdienst du in „The 100“ (${H100_COINS} pro Teilnahme, dazu Monatspreise) und mit Stufenbelohnungen im Battle Pass.</div>
@@ -3280,8 +3350,8 @@ function bpScrollFix(){
 }
 
 /* ================= Untere Leiste (Tabs) ================= */
-const TAB_SCREENS=['home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','tourhub','tour','ghost','duels'];
-const TAB_OF=s=>({home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
+const TAB_SCREENS=['home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
+const TAB_OF=s=>({home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
 const TAB_ICON={
   home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   modes:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
@@ -3309,15 +3379,29 @@ function renderMe(){
 /* ================= The 100 ================= */
 const H100={st:null,err:'',busy:false,run:null,off:0,tab:'day',rew:'',res:null,tm:0};
 const H100_KIND={
-  finish:['Finish-Folge','10 Finishes nacheinander, je 3 Darts. Es zählen die geschafften Finishes, bei Gleichstand weniger Darts und die schnellere Zeit.'],
-  doubles:['Doppel-Training','10 Doppel nacheinander, je 3 Darts. Es zählen die Treffer, bei Gleichstand weniger Darts und die schnellere Zeit.'],
-  score:['Score-Jagd','10 Aufnahmen mit je 3 Darts. Es zählt die Gesamtpunktzahl.']
+  finish:['Finish-Folge','10 Finishes nacheinander, vom leichten bis zum schweren, je 3 Darts. Es zählen die geschafften Finishes, bei Gleichstand weniger Darts und die schnellere Zeit.'],
+  finish_low:['Kleine Finishes','10 Finishes zwischen 2 und 60, je 3 Darts. Hier darfst du dir keinen Fehler erlauben. Es zählen die geschafften Finishes, dann Darts und Zeit.'],
+  finish_high:['Große Finishes','10 Finishes zwischen 101 und 170, je 3 Darts. Es zählen die geschafften Finishes, dann Darts und Zeit.'],
+  finish_odd:['Ungerade Finishes','10 ungerade Finishes zwischen 41 und 99, je 3 Darts. Du musst dir den Weg gut überlegen. Es zählen die geschafften Finishes, dann Darts und Zeit.'],
+  finish_two:['Zwei-Dart-Finishes','10 Finishes zwischen 41 und 110, die genau zwei Darts brauchen. Du hast trotzdem je 3 Darts. Es zählen die geschafften Finishes, dann Darts und Zeit.'],
+  doubles:['Doppel-Training','10 verschiedene Doppel nacheinander, je 3 Darts. Es zählen die Treffer, bei Gleichstand weniger Darts und die schnellere Zeit.'],
+  doubles_low:['Kleine Doppel','Alle Doppel von D1 bis D10 in zufälliger Reihenfolge, je 3 Darts. Es zählen die Treffer, dann Darts und Zeit.'],
+  doubles_high:['Große Doppel','Alle Doppel von D11 bis D20 in zufälliger Reihenfolge, je 3 Darts. Es zählen die Treffer, dann Darts und Zeit.'],
+  doubles_one:['Ein Doppel, zehn Versuche','Heute übst du ein einziges Doppel zehnmal, je 3 Darts. Es zählen die Treffer, dann Darts und Zeit.'],
+  bull:['Bullseye-Training','10-mal das Bullseye treffen, je 3 Darts. Es zählen die Treffer, dann Darts und Zeit.'],
+  score:['Score-Jagd','10 Aufnahmen mit je 3 Darts. Es zählt die Gesamtpunktzahl.'],
+  score_seg:['Feld-Jagd','10 Aufnahmen mit je 3 Darts, aber nur auf das Feld {n}. Zähle Single, Double und Triple dieser Zahl zusammen. Es zählt die Gesamtpunktzahl.'],
+  score_bull:['Bull-Jagd','10 Aufnahmen mit je 3 Darts, nur auf das Bullseye. Das Äußere zählt 25, das Innere 50. Es zählt die Gesamtpunktzahl.']
 };
+const h100Score=k=>String(k).startsWith('score');
+const h100Dbl=k=>String(k).startsWith('doubles')||k==='bull';
+const h100Desc=(k,n)=>((H100_KIND[k]||['?',''])[1]).replace('{n}',n||'?');
+const h100Tgt=(k,t)=>h100Dbl(k)?(t===50?'Bull':'D'+t/2):String(t);
 const H100_IMPOSSIBLE=[163,166,169,172,173,175,176,178,179];
 const h100Now=()=>Date.now()+H100.off;
 const h100Min=s=>[1,2,3].find(l=>checkout(s,l,null,false))||3;
 function h100Fmt(ms){ms=Math.max(0,Math.floor(ms/1000));const h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return (h?h+':':'')+String(m).padStart(h?2:1,'0')+':'+String(s).padStart(2,'0');}
-const h100Res=(kind,x)=>kind==='score'?`${x.score} Punkte`:`${x.score}/10 · ${x.darts} Darts`;
+const h100Res=(kind,x)=>h100Score(kind)?`${x.score} Punkte`:`${x.score}/10 · ${x.darts} Darts`;
 function h100Save(){try{if(H100.run) localStorage.setItem('dart-h100run',JSON.stringify({day:H100.run.day,res:H100.run.res}));else localStorage.removeItem('dart-h100run');}catch(e){}}
 async function h100Load(){
   if(!cloudOn()||H100.busy) return;
@@ -3411,13 +3495,13 @@ function renderH100(){
     else if(st.state==='open'){state=`<div class="h1big live">Jetzt offen</div><div class="h1sub">Du kannst jederzeit bis ${esc(st.closes_txt)} Uhr starten und hast dann eine Stunde am Stück. Der Tag endet in ${h100Fmt(c-n)}.</div>`;}
     else state=`<div class="h1big">Heute beendet</div><div class="h1sub">Morgen ab ${esc(st.opens_txt)} Uhr geht es weiter</div>`;
     if(!ACC.token) act=`<button class="primary" data-act="go-account">Anmelden zum Mitspielen</button>`;
-    else if(my.submitted) act=`<div class="gain">Dein Ergebnis heute: <b>${h100Res(st.kind,my)}</b>${st.kind==='score'?'':` · ${h100Fmt(my.secs*1000)}`}. Pro Tag ist nur ein Versuch möglich.</div>`;
+    else if(my.submitted) act=`<div class="gain">Dein Ergebnis heute: <b>${h100Res(st.kind,my)}</b>${h100Score(st.kind)?'':` · ${h100Fmt(my.secs*1000)}`}. Pro Tag ist nur ein Versuch möglich.</div>`;
     else if(live) act=`<button class="primary" data-act="h100-start" ${H100.busy?'disabled':''}>Versuch fortsetzen</button>`;
     else if(my.started) act=`<div class="err">Dein Versuch heute ist abgelaufen (eine Stunde am Stück). Morgen kannst du es wieder versuchen.</div>`;
     else if(st.state==='open') act=`<button class="primary" data-act="h100-start" ${H100.busy?'disabled':''}>Jetzt starten</button><div class="note" style="text-align:left">Mit dem Start läuft deine Stunde. Du hast nur diesen einen Versuch pro Tag.</div>`;
     else if(st.state==='before') act=`<div class="note" style="text-align:left">Starten kannst du ab ${esc(st.opens_txt)} Uhr.</div>`;
     body=`${H100.rew?`<div class="gain">${esc(H100.rew)}</div>`:''}
-      <div class="h1card"><div class="h1name">${esc(k[0])}</div><div class="h1desc">${esc(k[1])}</div>${state}</div>
+      <div class="h1card"><div class="h1name">${esc(k[0])}</div><div class="h1desc">${esc(h100Desc(st.kind,st.t0))}</div>${state}</div>
       ${H100.res?`<div class="gain">Ergebnis abgegeben: <b>${h100Res(H100.res.kind,H100.res)}</b>. Dazu gibt es ${BP_H100} Battle-Pass-Punkte und ${H100_COINS} Coins.</div>`:''}
       ${act}${H100.err?`<div class="err" style="margin-top:8px">${esc(H100.err)}</div>`:''}
       <div class="chips" style="margin:16px 0 8px"><button class="chip ${H100.tab==='day'?'on':''}" data-act="h100-tab" data-v="day">Heute</button><button class="chip ${H100.tab==='month'?'on':''}" data-act="h100-tab" data-v="month">Monatswertung</button><button class="chip sm" data-act="h100-reload" aria-label="Aktualisieren">↻</button></div>
@@ -3430,14 +3514,15 @@ function renderH100(){
 function renderH100Play(){
   const run=H100.run,i=Math.min(run.res.length,9),n=run.res.length,kind=run.kind;
   let main='';
-  if(kind==='score'){
-    main=`<div class="slabel">Aufnahme ${i+1} von 10</div><div class="h1big">Wie viele Punkte?</div>
-      <input type="number" inputmode="numeric" min="0" max="180" data-h100val value="${esc(run.val)}" placeholder="0 bis 180" style="font-size:28px;text-align:center;margin:10px 0" ${H100.busy?'disabled':''}>
+  if(h100Score(kind)){
+    const sn=+run.targets[0],hint=kind==='score_seg'?`Nur auf die ${sn} werfen (höchstens ${9*sn})`:kind==='score_bull'?'Nur auf das Bullseye werfen (höchstens 150)':'';
+    main=`<div class="slabel">Aufnahme ${i+1} von 10</div><div class="h1big">Wie viele Punkte?</div>${hint?`<div class="h1sub">${hint}</div>`:''}
+      <input type="number" inputmode="numeric" min="0" max="180" data-h100val value="${esc(run.val)}" placeholder="${kind==='score_seg'?'Vielfaches von '+sn:kind==='score_bull'?'Vielfaches von 25':'0 bis 180'}" style="font-size:28px;text-align:center;margin:10px 0" ${H100.busy?'disabled':''}>
       <button class="primary" data-act="h100-score" ${H100.busy?'disabled':''} style="margin-top:0">Weiter</button>`;
   } else {
     const t=+run.targets[i],route=(checkout(t,3,null,false)||[]).map(lbl).join(' · '),md=h100Min(t);
-    main=`<div class="slabel">Aufgabe ${i+1} von 10</div><div class="h1big">${t}</div>
-      <div class="h1sub">${kind==='doubles'?'Doppel treffen':'Finish'} · Weg: ${esc(route||'–')}</div>
+    main=`<div class="slabel">Aufgabe ${i+1} von 10</div><div class="h1big">${h100Tgt(kind,t)}</div>
+      <div class="h1sub">${h100Dbl(kind)?'Doppel treffen':'Finish'}${h100Dbl(kind)?'':' · Weg: '+esc(route||'–')}</div>
       <div class="row" style="margin-top:14px">${[1,2,3].filter(d=>d>=md).map(d=>`<button class="next" data-act="h100-hit" data-v="${d}" ${H100.busy?'disabled':''}>Geschafft mit ${d} Dart${d>1?'s':''}</button>`).join('')}</div>
       <button class="ghost" data-act="h100-miss" ${H100.busy?'disabled':''} style="width:100%;margin-top:8px">Nicht geschafft</button>`;
   }
@@ -3528,7 +3613,7 @@ function carAfter(){
   ui.askMenu=false;ui.fv=null;speakCancel();micStop();camStop();netClose();G=null;HIST=[];committed=null;
   ui.screen=tid?'cartour':'career';if(tid) ui.ct=tid;
 }
-const carRoundStatus=(car,tr)=>{const e=car.t[tr.id],b=e?e.b:0;return b===0?'Noch nicht gespielt':b>=tr.R?'Titel gewonnen'+(e.w>1?' ('+e.w+'×)':''):'Beste Runde: '+carRoundName(tr,b-1)+' erreicht';};
+const carRoundStatus=(car,tr)=>{const e=car.t[tr.id],b=e?e.b:0;return !e?'Noch nicht gespielt':b===0?'Gespielt, in Runde 1 ausgeschieden':b>=tr.R?'Titel gewonnen'+(e.w>1?' ('+e.w+'×)':''):'Beste Runde: '+carRoundName(tr,b-1)+' erreicht';};
 function carRewardChips(tr,u){
   const its=CAREER_ITEMS.filter(x=>x.tid===tr.id);
   return its.map(x=>`<span class="crew" style="--rc:${RAR[x.r][1]}">${u&&itemOwned(u.bp,x.id)?'✔ ':''}${esc(x.n)}</span>`).join('');
@@ -3544,17 +3629,17 @@ function renderCareer(){
   const tiers=CAR_TIERS.map((ti,t)=>{
     if(!carTierOpen(car,t)) return '';
     const list=CAR_BY_TIER[t];
-    const head=`<div class="ctier"><h2>Stufe ${t+1}: ${esc(ti.n)}</h2><div class="rules">${esc(ti.d)}<br>${ti.mode} · ${ti.dout?'Double-Out':'Straight-Out'}</div></div>`;
+    const head=`<div class="ctier"><h2>Stufe ${t+1}: ${esc(ti.n)}</h2><div class="rules">${esc(ti.d)}<br>${ti.mode} · ${ti.dout?'Double-Out':'Straight-Out'}<br>Für die nächste Stufe musst du in jedem Turnier dieser Stufe das Ziel erreichen (${carTierMet(car,t)} von ${list.length} geschafft).</div></div>`;
     let hidden=false;
     return head+list.map(tr=>{
       const lk=carLock(car,tr);
       if(lk&&hidden) return '';
       if(lk){hidden=true;return `<div class="ctc lock"><span class="ctn">🔒 Nächstes Turnier</span><small>${esc(lk)}</small></div>`;}
-      return `<button class="ctc" data-act="car-tour" data-v="${tr.id}"><span class="ctn">${esc(tr.n)}</span><small>${tr.R} Runden · Gegner Ø ${tr.a0} bis ${tr.a1}</small><small>${esc(carRoundStatus(car,tr))}</small>${carRewardChips(tr,u)}</button>`;
+      return `<button class="ctc" data-act="car-tour" data-v="${tr.id}"><span class="ctn">${esc(tr.n)}</span><small>${tr.R} Runden · Gegner Ø ${tr.a0} bis ${tr.a1}</small><small>${esc(carRoundStatus(car,tr))}</small><small>${carMet(car,tr)?'✓ Ziel erreicht':'Ziel: '+esc(carReqText(tr))}</small>${carRewardChips(tr,u)}</button>`;
     }).join('');
-  }).join('')+(nextT>=0?`<div class="ctier"><h2>🔒 Weitere Stufen</h2><div class="rules">Neue Stufen werden sichtbar, sobald du ${CAR_TIER_RP[nextT]} Rangpunkte hast (du hast ${rp}).</div></div>`:'');
+  }).join('')+(nextT>=0?`<div class="ctier"><h2>🔒 Weitere Stufen</h2><div class="rules">Die nächste Stufe wird sichtbar, sobald du in jedem Turnier deiner aktuellen Stufe das Ziel erreicht hast.</div></div>`:'');
   root.innerHTML=`<div class="wrap">${hdr('Karriere','car-home')}${users}
-    <div class="cprof">${figCanvas(u.skin,72,72,{bust:1})}<div><b>${esc(u.name)}</b><small>${esc(carTitle(car))}</small><small>${rp} Rangpunkte${next>=0?' · nächste Stufe bei '+CAR_TIER_RP[next]:''}</small></div></div>
+    <div class="cprof">${figCanvas(u.skin,72,72,{bust:1})}<div><b>${esc(u.name)}</b><small>${esc(carTitle(car))}</small><small>${rp} Rangpunkte</small></div></div>
     <div class="cstats"><div><b>${carTitles(car)}</b><span>Titel</span></div><div><b>${car.w}/${car.m}</b><span>Siege</span></div><div><b>${car.ba?car.ba.toFixed(1):'–'}</b><span>Bester Ø</span></div><div><b>🪙 ${coinsOf(u.bp)}</b><span>Coins</span></div></div>
     ${run}
     ${storyPanel(car)}
@@ -3597,6 +3682,9 @@ function renderModes(){
     <h2>Klassisch</h2>${['301','501','701'].map(row).join('')}
     <h2>Training</h2>${['121','clock'].map(row).join('')}
     <button class="mrow" data-act="go-dbl"><span class="mn">Doppel-Training</span><span class="md">Finish-Doppel üben, mit Trefferquote pro Feld</span><span class="mc">›</span></button>
+    <button class="mrow" data-act="go-plan"><span class="mn">Trainingsplan</span><span class="md">Heute vier Übungen, passend zu deinen Schwächen</span><span class="mc">›</span></button>
+    <button class="mrow" data-act="go-sc"><span class="mn">Scoring-Training</span><span class="md">Triple 20, 19 oder 18 mit Auswertung</span><span class="mc">›</span></button>
+    <button class="mrow" data-act="go-wk"><span class="mn">Wochen-Challenge</span><span class="md">Jede Woche eine neue Aufgabe mit Rangliste</span><span class="mc">›</span></button>
     <button class="mrow" data-act="go-ghost"><span class="mn">Geist-Duell</span><span class="md">Gegen dein bestes Leg antreten</span><span class="mc">›</span></button>
     <h2>Für mehrere Spieler</h2>${['cricket','killer'].map(row).join('')}
     <button class="mrow" data-act="go-tourhub"><span class="mn">Turniere und Ligen</span><span class="md">K.-o.-Turnier oder Liga mit Freunden an einem Gerät</span><span class="mc">›</span></button>
@@ -3608,6 +3696,13 @@ function renderSettings(){
   const vopts=`<option value="">Automatisch (beste Stimme)</option>`+vs.map(v=>`<option value="${esc(v.name)}" ${c.callVoice===v.name?'selected':''}>${esc(v.name)}${v.localService===false?' (online)':''}</option>`).join('');
   const cur=pickVoice(lang);
   root.innerHTML=`<div class="wrap">${hdr('Einstellungen','go-me')}${banner()}
+    <h2>Spielhilfen</h2>
+    <label class="chk"><input type="checkbox" data-opt="hints" ${c.hints!==false?'checked':''}> Checkout-Vorschläge anzeigen</label>
+    ${c.hints!==false?`<label class="chk"><input type="checkbox" data-opt="hintsPersonal" ${c.hintsPersonal?'checked':''}> Alternativen nach meiner Doppelquote sortieren</label>
+    <div class="slabel">Anzahl der Vorschläge</div>
+    <div class="chips">${[1,2,3].map(n=>`<button class="chip ${(c.hintsN||2)===n?'on':''}" data-act="hintsn" data-v="${n}">${n}</button>`).join('')}</div>
+    <div class="rules" style="margin-top:8px">Bei „nach meiner Doppelquote“ nutzt die App deine Treffer aus dem Doppel-Training und aus Spielen: Wege über Doppel, die du oft triffst, stehen zuerst. Ohne genug Daten gilt die Standardreihenfolge.</div>`:''}
+
     <h2>Ansage (Master Caller)</h2>
     <label class="chk"><input type="checkbox" data-opt="caller" ${c.caller?'checked':''}> Master Caller (Punkte werden angesagt)</label>
     ${c.caller?`<label class="chk"><input type="checkbox" data-opt="callDarts" ${c.callDarts?'checked':''}> Jeden Dart ansagen</label>
@@ -3752,7 +3847,7 @@ function renderProfiles(){
 function renderSetup(){
   const c=ui.cfg;
     const pcs=[1,2,3,4].map(n=>`<button class="chip ${c.players===n?'on':''}" data-act="players" data-v="${n}" ${c.mode==='killer'&&n<2?'disabled':''}>${n}</button>`).join('');
-  const slots=Array.from({length:c.players},(_,i)=>slotRow(i)).join('');
+  const slots=Array.from({length:c.players},(_,i)=>slotRow(i)).join('')+(isStd(c.mode)&&c.players>=2?`<button class="ghost" style="width:100%;margin:6px 0" data-act="hc-suggest">⚖ Fairen Vorsprung vorschlagen</button>${ui.hcMsg?`<div class="rules">${esc(ui.hcMsg)}</div>`:''}`:'');
   const hasRemote=activeSlots().some(s=>s.remote);
   let opts='',format='';
   if(isStd(c.mode)) opts=`
@@ -3930,6 +4025,7 @@ function renderStats(){
   root.innerHTML=`<div class="wrap">
     ${hdr('Statistik','go-me')}
     ${banner()}
+    <div class="row" style="margin-bottom:10px"><button class="ghost" data-act="go-replays">Spielwiederholung</button><button class="ghost" data-act="go-rating">Rating</button></div>
     <div>${cards}</div>
     ${modal}${fieldModal()}
   </div>`;
@@ -4006,8 +4102,8 @@ function lifetimeLines(g){
 /* Immer gleich hoch, damit sich nichts verschiebt */
 function routesHTML(g,p){
   const c=g.cfg,left=3-g.turn.length;
-  if(g.phase!=='throw'||!isX01(c.mode)||p.out==='straight'||!p.started||p.bot||left<1) return `<div class="routes"></div>`;
-  const rs=checkoutRoutes(p.score,left,favOf(p),is121(c.mode)?3:2,p.out==='master');
+  if(g.phase!=='throw'||!isX01(c.mode)||p.out==='straight'||!p.started||p.bot||left<1||ui.cfg.hints===false) return `<div class="routes"></div>`;
+  const rs=checkoutRoutes(p.score,left,hintFav(p),is121(c.mode)?3:(ui.cfg.hintsN||2),p.out==='master');
   if(!rs.length) return `<div class="routes">${p.score<=170?`<span class="noroute">Kein Checkout mit ${left} Dart${left>1?'s':''} möglich</span>`:''}</div>`;
   return `<div class="routes">${rs.map((r,i)=>`<span class="route ${i?'alt':''} ${r.fav?'fav':''}">${r.darts.map(lbl).join(' ')}</span>`).join('')}</div>`;
 }
@@ -4110,7 +4206,9 @@ function renderGame(){
       <table><tr>${th}</tr>${g.players.map(q=>`<tr>${tr(q)}</tr>`).join('')}</table>
       ${life?`<p class="life">${life}</p>`:''}${gainLines(g)}
       <div class="row">${(w&&w.bot)||!canUndo()?'':`<button class="ghost" data-act="undo">Wurf korrigieren</button>`}${g.career?'<button class="next" data-act="car-after">Weiter in der Karriere</button>':g.tour?'<button class="next" data-act="tour-after">Weiter im Turnier</button>':g.duel?'<button class="next" data-act="duel-after">Zu den Fernduellen</button>':g.ghostGame?'<button class="next" data-act="ghost-again">Nochmal gegen den Geist</button>':NET.role==='guest'?'<div class="note" style="align-self:center">Revanche startet der Host</div>':'<button class="next" data-act="rematch">Revanche</button>'}</div>
-      <div class="row" style="margin-top:8px"><button class="ghost" data-act="fv-game">Feldstatistik</button><button class="ghost" data-act="menu-yes">Zum Menü</button></div></div></div>`;
+      <div class="row" style="margin-top:8px"><button class="ghost" data-act="fv-game">Feldstatistik</button>${isStd(c.mode)?'<button class="ghost" data-act="rp-last">Wiederholung</button>':''}<button class="ghost" data-act="menu-yes">Zum Menü</button></div></div></div>`;
+  } else if(ui.hv&&histOk(g)){
+    modal=histModal(g);
   } else if(ui.askMenu){
     modal=`<div class="modal"><div class="card"><h2>${g.online?(NET.role==='host'?'Raum schließen?':'Spiel verlassen?'):'Spiel abbrechen?'}</h2><p style="color:var(--muted);margin:0 0 14px">${g.online?(NET.role==='host'?'Das beendet das Spiel für alle Mitspieler.':'Mit dem Raumcode und deinem Namen kannst du wieder beitreten.'):'Ein abgebrochenes Spiel wird nicht in die Statistik übernommen.'}</p>
       <div class="row"><button class="ghost" data-act="menu-no">Weiterspielen</button><button class="next" data-act="menu-yes">Zum Menü</button></div></div></div>`;
@@ -4123,7 +4221,7 @@ function renderGame(){
     ?`<button class="small ic" data-act="undo" aria-label="Rückgängig" ${canUndo()?'':'disabled'}>↶</button><button class="small go" data-act="krandom" ${watch?'disabled':''}>Zufällig</button>`
     :`<button class="small ic" data-act="undo" aria-label="Rückgängig" ${canUndo()?'':'disabled'}>↶</button><button class="small ${review&&!watch?'go':''}" data-act="next" ${canEnd?'':'disabled'}>Weiter ▸</button>`;
   root.innerHTML=`<div class="game">
-    <div class="gtop"><div class="t"><b>${g.online?'🌐 ':''}${MODE_NAMES[c.mode]}</b>${esc(sub)}</div><div class="hb">${(SRC&&c.voice!=='offline')||(c.voice==='offline'&&offAvail())?`<button class="small ic ${REC.on?'live':''}" data-act="mic" aria-label="Spracheingabe">🎤</button>`:''}${c.caller?`<button class="small ic" data-act="mute" aria-label="Ansage an/aus">${SPK.muted?'🔇':'🔊'}</button>`:''}<button class="small" data-act="menu">Menü</button></div></div>
+    <div class="gtop"><div class="t"><b>${g.online?'🌐 ':''}${MODE_NAMES[c.mode]}</b>${esc(sub)}</div><div class="hb">${chatBtn()}${histBtn(g)}${(SRC&&c.voice!=='offline')||(c.voice==='offline'&&offAvail())?`<button class="small ic ${REC.on?'live':''}" data-act="mic" aria-label="Spracheingabe">🎤</button>`:''}${c.caller?`<button class="small ic" data-act="mute" aria-label="Ansage an/aus">${SPK.muted?'🔇':'🔊'}</button>`:''}<button class="small" data-act="menu">Menü</button></div></div>
     ${top}
     <div class="strip"><div class="slots">${slots}</div><div class="msg ${cls}">${msg}</div>${routes}<div class="lastline${(!(ui.heard&&Date.now()-ui.heard.t<4000)&&(NET.err||REC.err))?' err':''}">${ui.heard&&Date.now()-ui.heard.t<4000?esc('🎤 „'+ui.heard.text+'“'+(ui.heard.ok?'':' – nicht erkannt')):esc(NET.err||REC.err||g.lastText||'')}</div></div>
     <div class="bar"><div class="seg"><button class="${ui.input==='board'?'on':''}" data-act="input" data-v="board">Board</button><button class="${ui.input==='keys'?'on':''}" data-act="input" data-v="keys">Tasten</button><button class="${ui.input==='cam'?'on':''} ${CAM.state==='ready'?'rdy':''}" data-act="input" data-v="cam" aria-label="Kamera">📷</button></div>
@@ -4186,7 +4284,7 @@ function dblFinish(){
   u.st.dbl.s++;u.st.dbl.b=Math.max(u.st.dbl.b,best);
   const notes=[...dgBump(u,'d',r.res.length)];
   const coins=socialCoins(u,Math.min(60,10+hits*3));
-  notes.push(...achSync(u));
+  notes.push(...planMark(u,'dbl'),...achSync(u));
   saveStore();cloudPushSoon();
   DBL.done={uid:u.id,hits,att:r.res.length,per,best,coins,notes};
 }
@@ -4519,7 +4617,7 @@ function renderDuels(){
     const st=d.status==='done'?(d.win_side===d.side?'🏆 gewonnen':'verloren'):d.phase==='record'?'Du bist dran: Leg aufnehmen':d.phase==='respond'?'Du bist dran: gegen '+esc(d.opp)+' spielen':esc(d.opp)+' ist dran';
     const btn=d.phase==='record'?`<button class="primary" style="margin-top:8px" data-act="duel-rec" data-v="${d.id}">Leg aufnehmen</button>`:d.phase==='respond'?`<button class="primary" style="margin-top:8px" data-act="duel-resp" data-v="${d.id}">Gegen ${esc(d.opp)} spielen</button>`:'';
     const can=d.status==='open'?`<button class="ghost" style="margin-top:8px;width:100%" data-act="duel-cancel" data-v="${d.id}">Duell abbrechen</button>`:'';
-    return `<div class="ctc"><span class="ctn">${esc(d.opp)}: ${mine(d)} zu ${theirs(d)}</span><small>${d.cfg.mode} · Best of ${d.cfg.legs} · Double-Out · Leg ${Math.min(d.leg,d.cfg.legs)}</small><small>${st}</small>${btn}${can}</div>`;
+    return `<div class="ctc"><span class="ctn">${esc(d.opp)}: ${mine(d)} zu ${theirs(d)}</span><small>${d.cfg.mode} · Best of ${d.cfg.legs} · Double-Out · Leg ${Math.min(d.leg,d.cfg.legs)}</small><small>${st}</small>${btn}<button class="ghost" style="margin-top:8px;width:100%" data-act="chat-duel" data-v="${d.id}">💬 Chat mit ${esc(d.opp)}</button>${can}</div>`;
   };
   const todo=DU.list.filter(d=>d.status==='open'&&(d.phase==='record'||d.phase==='respond')),wait=DU.list.filter(d=>d.status==='open'&&d.phase==='wait'),done=DU.list.filter(d=>d.status==='done').slice(0,8);
   root.innerHTML=`<div class="wrap">${hdr('Fernduell',back)}
@@ -4537,8 +4635,557 @@ function renderDuels(){
     ${!DU.list.length&&!DU.loading?`<div class="rules" style="margin-top:10px">Noch keine Duelle. Gib oben den Kontonamen eines Freundes ein.</div>`:''}</div>`;
 }
 
+/* ================= Spielverlauf: Aufnahmen nachträglich ändern ================= */
+/* Jede Aktion eines 301/501/701-Spiels wird in G.al (Aktionsliste) festgehalten:
+   [0,Spieler,Feld,Faktor] = Dart, [1,Spieler,Bust,Punkte] = Aufnahme beendet, [2,Startpunkte] = Leg beginnt, [3,Spieler] = Leg gewonnen */
+function logAct(e){if(G&&isStd(G.cfg.mode)) (G.al=G.al||[]).push(e);}
+function visitList(g){
+  const al=g.al||[],out=[];let cu=null;
+  for(let k=g.al0||0;k<al.length;k++){
+    const e=al[k];
+    if(e[0]===0){if(!cu) cu={p:e[1],start:k,ds:[]};cu.ds.push({n:e[2],m:e[3]});}
+    else if(e[0]===1&&cu){cu.end=k;cu.b=e[2];cu.pts=e[3];out.push(cu);cu=null;}
+  }
+  return out;
+}
+const histOk=g=>!!g&&!g.online&&isStd(g.cfg.mode)&&(g.phase==='throw'||g.phase==='review')&&!g.players[g.cur].ghost;
+/* Eine abgeschlossene Aufnahme austauschen und alle späteren Aktionen des Legs erneut abspielen */
+function histCorrect(v,nds){
+  const g=G;if(!histOk(g)||!v||v.end==null||nds.length!==v.ds.length) return null;
+  const future=g.al.slice(v.end+1);
+  let j=-1,S=null;
+  for(let k=HIST.length-1;k>=0;k--){
+    const st=JSON.parse(HIST[k]),L=(st.al||[]).length;
+    if(L===v.start&&st.phase==='throw'&&!st.turn.length&&st.cur===v.p){j=k;S=st;break;}
+    if(L<v.start) break;
+  }
+  if(j<0) return null;
+  const backup=JSON.stringify(G),hb=HIST.slice();let dropped=0;
+  REPLAY=true;ui.edit=null;
+  try{
+    HIST.length=j;G=S;
+    nds.forEach(d=>throwDart({n:d.n,m:d.m},true));
+    if(G.phase==='review') nextPlayer();
+    for(let k=0;k<future.length;k++){
+      const e=future[k];
+      if(G.phase!=='throw'&&G.phase!=='review'){dropped=future.length-k;break;}
+      if(e[0]===0){if(G.phase!=='throw'){dropped=future.length-k;break;}const pl=G.players[e[1]];if(pl.gd) pl.gi=(pl.gi||0)+1;throwDart({n:e[2],m:e[3]},true);}
+      else if(e[0]===1&&G.phase==='review') nextPlayer();
+    }
+  }catch(err){G=JSON.parse(backup);HIST=hb;REPLAY=false;return null;}
+  finally{REPLAY=false;}
+  return {dropped};
+}
+const histBtn=g=>histOk(g)&&visitList(g).length?`<button class="small ic" data-act="hv-open" aria-label="Verlauf und Korrektur">☰</button>`:'';
+function histModal(g){
+  const hv=ui.hv,vs=visitList(g),pn=i=>esc(g.players[i].name);
+  if(hv.vi==null){
+    const rows=vs.map((v,i)=>({v,i})).reverse().map(({v,i})=>`<button class="hrow" data-act="hv-pick" data-v="${i}"><b>${pn(v.p)}</b><span>${v.ds.map(lbl).join(' ')}</span><em>${v.b?'BUST':v.pts}</em></button>`).join('');
+    return `<div class="modal"><div class="card"><h2>Verlauf dieses Legs</h2>${hv.note?`<p class="life" style="text-align:center">${esc(hv.note)}</p>`:''}
+      <p style="color:var(--muted);margin:0 0 10px;font-size:13px">Tippe auf eine Aufnahme, um einen Wurf zu ändern. Alles danach wird mit der Änderung neu berechnet.</p>
+      <div class="hlist">${rows||'<p>Noch keine abgeschlossene Aufnahme.</p>'}</div>
+      <div class="row"><button class="next" data-act="hv-close">Schließen</button></div></div></div>`;
+  }
+  const v=vs[hv.vi];if(!v){ui.hv=null;return '';}
+  const sel=hv.ds[hv.di];
+  const chips=hv.ds.map((d,k)=>`<button class="chip ${hv.di===k?'on':''}" data-act="hv-dart" data-v="${k}">${k+1}: ${lbl(d)}</button>`).join('');
+  const keys=[...Array(20)].map((_,i)=>`<button class="n" data-act="hv-n" data-v="${i+1}">${i+1}</button>`).join('');
+  return `<div class="modal"><div class="card"><h2>Aufnahme ändern</h2><p style="color:var(--muted);margin:0 0 8px">${pn(v.p)}: ${v.ds.map(lbl).join(' ')}</p>
+    <div class="chips" style="margin-bottom:10px">${chips}</div>
+    <div class="slabel">Neuer Wurf für Dart ${hv.di+1} (jetzt ${lbl(sel)})</div>
+    <div class="mult">${[[1,'Single'],[2,'Double'],[3,'Triple']].map(([m,t])=>`<button class="${hv.m===m?'on':''}" data-act="hv-m" data-v="${m}">${t}</button>`).join('')}</div>
+    <div class="keys">${keys}<button class="k25" data-act="hv-n" data-v="25">25</button><button class="kb" data-act="hv-bull">Bullseye</button><button class="km" data-act="hv-miss">Miss</button></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" data-act="hv-back">Zurück</button><button class="next" data-act="hv-apply">Übernehmen</button></div></div></div>`;
+}
+function hvAct(a,v){
+  const hv=ui.hv;
+  if(a==='hv-open') ui.hv={vi:null,note:''};
+  else if(a==='hv-close') ui.hv=null;
+  else if(!hv) return;
+  else if(a==='hv-pick'){const x=visitList(G)[+v];if(x) ui.hv={vi:+v,di:0,m:1,ds:x.ds.map(d=>({n:d.n,m:d.m})),note:''};}
+  else if(a==='hv-back') ui.hv={vi:null,note:''};
+  else if(a==='hv-dart') hv.di=+v;
+  else if(a==='hv-m') hv.m=+v;
+  else if(a==='hv-n'){const n=+v;hv.ds[hv.di]={n,m:n===25?Math.min(2,hv.m):hv.m};if(hv.di<hv.ds.length-1) hv.di++;}
+  else if(a==='hv-bull'){hv.ds[hv.di]={n:25,m:2};if(hv.di<hv.ds.length-1) hv.di++;}
+  else if(a==='hv-miss'){hv.ds[hv.di]={n:0,m:0};if(hv.di<hv.ds.length-1) hv.di++;}
+  else if(a==='hv-apply'){
+    const x=visitList(G)[hv.vi],r=histCorrect(x,hv.ds);
+    ui.hv={vi:null,note:r?('Aufnahme geändert'+(r.dropped?'. Spätere Würfe wurden verworfen, weil sich der Spielverlauf geändert hat.':'.')):'Die Änderung war nicht möglich.'};
+  }
+}
+
+/* ================= Wiederholung beendeter Spiele ================= */
+const RPK='dart-replays';
+const rpList=()=>{try{const a=JSON.parse(localStorage.getItem(RPK)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.id&&Array.isArray(x.legs)):[];}catch(e){return [];}};
+function buildReplay(g){
+  if(!isStd(g.cfg.mode)||!g.al) return null;
+  const legs=[];let L=null,pend=null;
+  const close=(pts,b)=>{if(pend&&pend.d.length&&L){pend.pts=pts!=null?pts:pend.d.reduce((s,x)=>s+x[0]*x[1],0);pend.b=b?1:0;L.vis.push(pend);}pend=null;};
+  g.al.forEach(e=>{
+    if(e[0]===2){close();L={sc:e[1].slice(),vis:[],w:-1};legs.push(L);}
+    else if(!L) return;
+    else if(e[0]===0){if(!pend) pend={p:e[1],d:[]};pend.d.push([e[2],e[3]]);}
+    else if(e[0]===1) close(e[3],e[2]);
+    else if(e[0]===3){L.w=e[1];close();}
+  });
+  close();
+  if(!legs.length||legs.every(l=>!l.vis.length)) return null;
+  return {id:g.gid,t:Date.now(),mode:g.cfg.mode,out:g.cfg.doubleOut?'double':'straight',winner:g.winner,
+    pl:g.players.map(p=>({n:p.name,uid:p.uid||null,bot:p.bot?1:0,s:p.start0,o:p.out,i:p.dIn?1:0})),legs};
+}
+function rpSave(g){
+  const r=buildReplay(g);if(!r) return;
+  try{const a=rpList().filter(x=>x.id!==r.id);a.unshift(r);localStorage.setItem(RPK,JSON.stringify(a.slice(0,12)));}catch(e){}
+}
+function rpState(rec,li,step){
+  const L=rec.legs[li],sc=L.sc.slice(),pts=sc.map(()=>0),dn=sc.map(()=>0);
+  L.vis.slice(0,step).forEach(v=>{if(!v.b){const ns=sc[v.p]-v.pts;if(ns>=0) sc[v.p]=ns;pts[v.p]+=v.pts;}dn[v.p]+=3;});
+  return {sc,pts,dn};
+}
+function rpGhost(rec,li){
+  const L=rec.legs[li];
+  if(!L||L.w<0) return 'Dieses Leg wurde nicht beendet.';
+  const pl=rec.pl[L.w],u=pl.uid&&findUser(pl.uid);
+  if(!u) return 'Nur Legs eines Benutzers lassen sich als Geist speichern.';
+  if(rec.out!=='double'||pl.o!=='double'||pl.i||pl.s!==+rec.mode) return 'Nur Legs mit Double-Out, ohne Double-In und ohne Handicap lassen sich als Geist speichern.';
+  const v=L.vis.filter(x=>x.p===L.w).map(x=>x.d),key=rec.mode+'d',first=L.vis[0]&&L.vis[0].p===L.w?1:0;
+  const c=normGh({[key]:{v,f:first,t:rec.t}})[key];
+  if(!c) return 'Dieses Leg lässt sich nicht als Geist speichern.';
+  u.gh=u.gh||{};u.gh[key]=c;saveStore();
+  return 'ok:'+u.name+': '+rec.mode+'-Leg mit '+c.n+' Darts als Geist gespeichert.';
+}
+function renderReplays(){
+  const l=rpList();
+  root.innerHTML=`<div class="wrap">${hdr('Spielwiederholung','go-stats')}
+    <div class="rules">Hier findest du deine letzten 12 Spiele (301, 501, 701) und kannst sie Aufnahme für Aufnahme nachsehen. Ein gewonnenes Leg lässt sich als Geist speichern.</div>
+    ${l.length?l.map(r=>{const w=r.winner>=0&&r.pl[r.winner]?r.pl[r.winner].n:'–';return `<button class="ctc" data-act="rp-open" data-v="${esc(r.id)}"><span class="ctn">${r.pl.map(p=>esc(p.n)).join(' gegen ')}</span><small>${r.mode} · ${r.legs.length} Leg${r.legs.length>1?'s':''} · Sieger: ${esc(w)} · ${fmtDate(r.t)}</small></button>`;}).join(''):`<div class="rules">Noch keine Wiederholung vorhanden. Spiele ein Spiel zu Ende, dann erscheint es hier.</div>`}</div>`;
+}
+function renderReplay(){
+  const rec=rpList().find(x=>x.id===(ui.rp&&ui.rp.id));
+  if(!rec){ui.screen='replays';renderReplays();return;}
+  const rp=ui.rp,li=Math.min(rp.leg||0,rec.legs.length-1),L=rec.legs[li],step=Math.max(0,Math.min(rp.step==null?L.vis.length:rp.step,L.vis.length));
+  const st=rpState(rec,li,step),cur=step>0?L.vis[step-1]:null;
+  const cards=rec.pl.map((p,i)=>`<div class="pc c${rec.pl.length} ${cur&&cur.p===i?'act':''}" style="height:92px"><div class="nm">${esc(p.n)}</div><div class="big">${st.sc[i]}</div><div class="meta">Ø ${st.dn[i]?(st.pts[i]/st.dn[i]*3).toFixed(1):'–'}</div></div>`).join('');
+  const rows=L.vis.map((v,k)=>`<div class="hrow ${k===step-1?'now':''} ${k>=step?'later':''}"><b>${esc(rec.pl[v.p].n)}</b><span>${v.d.map(x=>lbl({n:x[0],m:x[1]})).join(' ')}</span><em>${v.b?'BUST':v.pts}</em></div>`).join('');
+  const legChips=rec.legs.length>1?`<div class="chips" style="margin-bottom:10px">${rec.legs.map((_,k)=>`<button class="chip ${k===li?'on':''}" data-act="rp-leg" data-v="${k}">Leg ${k+1}</button>`).join('')}</div>`:'';
+  const msg=ui.rpMsg?`<div class="${ui.rpMsg.startsWith('ok:')?'okmsg':'err'}" style="margin:8px 0">${esc(ui.rpMsg.replace(/^ok:/,''))}</div>`:'';
+  root.innerHTML=`<div class="wrap">${hdr(esc(rec.pl.map(p=>p.n).join(' gegen ')),'rp-back')}
+    ${legChips}
+    <div class="players" style="grid-template-columns:repeat(${rec.pl.length},1fr)">${cards}</div>
+    <div class="rules" style="margin:10px 0">${cur?`Aufnahme ${step} von ${L.vis.length}: ${esc(rec.pl[cur.p].n)} wirft ${cur.d.map(x=>lbl({n:x[0],m:x[1]})).join(' ')}${cur.b?' (Bust)':' = '+cur.pts}`:'Anfang des Legs'}${step===L.vis.length&&L.w>=0?`<br><b>${esc(rec.pl[L.w].n)} gewinnt das Leg</b>`:''}</div>
+    <div class="row"><button class="ghost" data-act="rp-step" data-v="-99" ${step<=0?'disabled':''}>⏮</button><button class="ghost" data-act="rp-step" data-v="-1" ${step<=0?'disabled':''}>◀ Zurück</button><button class="next" data-act="rp-step" data-v="1" ${step>=L.vis.length?'disabled':''}>Weiter ▶</button><button class="ghost" data-act="rp-step" data-v="99" ${step>=L.vis.length?'disabled':''}>⏭</button></div>
+    ${msg}${L.w>=0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="rp-ghost">Dieses Leg als Geist speichern</button>`:''}
+    <h2>Alle Aufnahmen</h2><div class="hlist">${rows}</div></div>`;
+}
+function rpAct(a,v){
+  if(a==='go-replays'){ui.screen='replays';}
+  else if(a==='rp-open'){ui.rp={id:v,leg:0,step:0};ui.rpMsg='';ui.screen='replay';}
+  else if(a==='rp-back'){ui.screen='replays';}
+  else if(a==='rp-leg'){ui.rp.leg=+v;ui.rp.step=0;ui.rpMsg='';}
+  else if(a==='rp-step'){const rec=rpList().find(x=>x.id===ui.rp.id);if(!rec) return;const L=rec.legs[Math.min(ui.rp.leg||0,rec.legs.length-1)];const s=ui.rp.step==null?L.vis.length:ui.rp.step;ui.rp.step=Math.max(0,Math.min(L.vis.length,+v===99?L.vis.length:+v===-99?0:s+ +v));}
+  else if(a==='rp-ghost'){const rec=rpList().find(x=>x.id===ui.rp.id);if(rec) ui.rpMsg=rpGhost(rec,Math.min(ui.rp.leg||0,rec.legs.length-1));}
+  else if(a==='rp-last'){const l=rpList();if(l.length){ui.askMenu=false;ui.fv=null;speakCancel();micStop();camStop();netClose();G=null;HIST=[];committed=null;ui.rp={id:l[0].id,leg:0,step:0};ui.rpMsg='';ui.screen='replay';}}
+}
+
+/* ================= Spielhilfen: Checkout-Vorschläge und Handicap ================= */
+function hintFav(p){
+  const u=p&&statUser(p);if(!u) return null;
+  const base=u.fav||{doubles:[],routes:{}};
+  if(!ui.cfg.hintsPersonal) return base;
+  const f=(u.st.dbl&&u.st.dbl.f)||{};
+  const rated=Object.keys(f).map(n=>+n).filter(n=>f[n]&&f[n][0]>=6).sort((a,b)=>f[b][1]/f[b][0]-f[a][1]/f[a][0]||f[b][0]-f[a][0]).slice(0,6);
+  return {doubles:(base.doubles||[]).concat(rated.filter(n=>!(base.doubles||[]).includes(n))),routes:base.routes||{}};
+}
+function playerAvg(sl){
+  if(sl.bot) return slotAvg(sl);
+  const u=findUser(sl.uid);if(!u||!u.st||u.st.x01.darts<30) return 0;
+  return u.st.x01.pts/u.st.x01.darts*3;
+}
+function hcSuggest(){
+  const c=ui.cfg,S=+c.mode,act=c.slots.slice(0,c.players).map((sl,i)=>({i,sl,a:sl.remote?0:playerAvg(sl)}));
+  const known=act.filter(x=>x.a>0);
+  if(known.length<2){ui.hcMsg='Für einen Vorschlag brauche ich von mindestens zwei Spielern einen Durchschnitt. Benutzer brauchen dafür ein paar gespielte Spiele, Bots haben ihren Wert.';return;}
+  const mx=Math.max(...known.map(x=>x.a)),parts=[];
+  known.forEach(x=>{
+    const raw=S*x.a/mx;let best=HC_STARTS[0];HC_STARTS.forEach(v=>{if(Math.abs(v-raw)<Math.abs(best-raw)) best=v;});
+    const start=best>=S?0:best,hc=x.sl.hc||(x.sl.hc=cleanHc(null));hc.start=start;x.sl.hc=cleanHc(hc);
+    const nm=x.sl.bot?(x.sl.bname||'Bot'):(findUser(x.sl.uid)?findUser(x.sl.uid).name:x.sl.guest);
+    parts.push(`${nm} (Ø ${x.a.toFixed(1)}) startet bei ${start||S}`);
+  });
+  act.filter(x=>x.a<=0).forEach(x=>{const hc=x.sl.hc||(x.sl.hc=cleanHc(null));hc.start=0;});
+  ui.hcMsg='Fairer Vorsprung: '+parts.join(', ')+'. Wer im Schnitt besser ist, braucht mehr Punkte.';
+  saveSetup();
+}
+
+/* ================= Scoring-Training (Triple 20 / 19 / Mix) ================= */
+Object.assign(CLOUD_ERR,{rate:'Bitte etwas langsamer schreiben.',bad_msg:'Die Nachricht ist leer oder zu lang (höchstens 200 Zeichen).',bad_week:'Die Woche hat gewechselt. Bitte lade die Seite neu.'});
+const SC={run:null,done:null,tgt:'20'};
+const SC_N=30,SC_BTN=[[3,'Triple','sct'],[2,'Single im Feld','scs'],[1,'Nachbarfeld','scn'],[0,'Daneben','scm']];
+const scTg=(t,i)=>t==='mix'?[20,19,18][Math.floor(i/3)%3]:+t;
+const scPts=(n,c)=>c===3?3*n:c===2?n:0;
+function scStart(u){SC.run={uid:u.id,t:SC.tgt,res:[]};SC.done=null;}
+function scThrow(c){
+  const r=SC.run;if(!r||r.res.length>=SC_N) return;
+  r.res.push({n:scTg(r.t,r.res.length),c});
+  if(r.res.length>=SC_N) scFinish();
+}
+function scFeedback(cnt,prev){
+  const T=cnt[3],S=cnt[2],N=cnt[1],M=cnt[0],out=[];
+  if(T>=12) out.push('Mehr als jeder dritte Dart ist ein Triple. Das ist sehr stark. Probiere als Nächstes das Triple 19 oder den Mix.');
+  else if(S>=12&&T<6) out.push('Du triffst das Segment oft, aber selten den schmalen Triple-Ring. Ziele bewusst auf die Mitte des Rings und wirf mit gleichem Rhythmus.');
+  if(N>=8&&N>=M) out.push('Viele Darts landen im Nachbarfeld. Achte darauf, bei jedem Wurf gleich zu stehen und den Dart gleich loszulassen. Mehr Kraft hilft hier nicht.');
+  if(M>=8) out.push('Viele Darts gehen weit daneben. Nimm dir vor jedem Wurf einen ruhigen Moment zum Zielen und werfe erst, wenn du sicher stehst.');
+  if(prev!=null){const r=T/SC_N;out.push(r>prev+0.02?'Besser als dein bisheriger Schnitt von '+Math.round(prev*100)+' % Triples.':r<prev-0.02?'Etwas unter deinem bisherigen Schnitt von '+Math.round(prev*100)+' % Triples. Das schwankt von Tag zu Tag.':'Auf dem Niveau deines bisherigen Schnitts ('+Math.round(prev*100)+' % Triples).');}
+  if(!out.length) out.push('Solide Einheit. Wiederhole sie öfter, dann siehst du in deiner Statistik, wie sich die Quote entwickelt.');
+  return out;
+}
+function scFinish(){
+  const r=SC.run,u=findUser(r.uid);SC.run=null;if(!u) return;
+  u.bp=normBp(u.bp);const s=u.st.sc||(u.st.sc=emptyStats().sc);
+  const cnt=[0,0,0,0];let pts=0;const prevA=s.a20+s.a19+s.a18,prevT=s.t20+s.t19+s.t18;
+  r.res.forEach(x=>{cnt[x.c]++;pts+=scPts(x.n,x.c);if(x.n===20||x.n===19||x.n===18){s['a'+x.n]++;if(x.c===3) s['t'+x.n]++;if(x.c>=2) s['s'+x.n]++;}});
+  s.n++;s.bt=Math.max(s.bt,cnt[3]);
+  const fb=scFeedback(cnt,prevA>=30?prevT/prevA:null);
+  const notes=[...dgBump(u,'sc',SC_N)];
+  const coins=socialCoins(u,Math.min(50,8+cnt[3]*2));
+  notes.push(...planMark(u,'sc'),...achSync(u));
+  saveStore();cloudPushSoon();
+  SC.done={uid:u.id,cnt,pts,fb,coins,notes,t:r.t};
+}
+function renderSc(){
+  const u=charUser(),back='go-modes';
+  if(!u){root.innerHTML=`<div class="wrap">${hdr('Scoring-Training',back)}<div class="rules">Lege zuerst unter Statistik einen Benutzer an. Das Training wird dort gespeichert.</div><button class="primary" data-act="go-stats">Zur Statistik</button></div>`;return;}
+  const r=SC.run;
+  if(r){
+    const i=r.res.length,n=scTg(r.t,i),tot=r.res.reduce((a,x)=>a+scPts(x.n,x.c),0),tr=r.res.filter(x=>x.c===3).length;
+    root.innerHTML=`<div class="wrap">${hdr('Scoring-Training','sc-stop')}
+      <div class="dbtarget"><small>Ziel</small><b>T${n}</b><span>Dart ${i%3+1} von 3 · Aufnahme ${Math.floor(i/3)+1} von ${SC_N/3}</span></div>
+      <div class="scbtns">${SC_BTN.map(([c,t,k])=>`<button class="${k}" data-act="sc-hit" data-v="${c}">${t}</button>`).join('')}</div>
+      <div class="rules" style="margin-top:12px">${tr} Triples aus ${i} Darts. ${tot} Punkte auf das Ziel. Wirf auf dein echtes Board und tippe nach jedem Dart, was passiert ist. „Nachbarfeld“ heißt: ein Dart landet in einem der beiden Felder links oder rechts neben dem Ziel.</div>
+      <div class="dbhist">${r.res.slice(-12).map(x=>`<i class="${x.c===3?'y':x.c===2?'s':'n'}">${x.c===3?'T':x.c===2?'S':x.c===1?'N':'–'}</i>`).join('')}</div>
+      <button class="ghost" style="width:100%;margin-top:8px" data-act="sc-undo" ${i?'':'disabled'}>Letzten Dart zurücknehmen</button></div>`;
+    return;
+  }
+  if(SC.done&&SC.done.uid===u.id){
+    const d=SC.done;
+    root.innerHTML=`<div class="wrap">${hdr('Scoring-Training',back)}
+      <div class="cres win"><b>${d.cnt[3]} Triples in ${SC_N} Darts (${Math.round(d.cnt[3]/SC_N*100)} %)</b><div>${d.pts} Punkte auf das Ziel · Ø ${(d.pts/(SC_N/3)).toFixed(1)} pro Aufnahme</div>${d.coins>0?`<div>+${d.coins} 🪙 Coins</div>`:''}${d.notes.map(n=>`<div class="cnew">${esc(n)}</div>`).join('')}</div>
+      <div class="sgrid"><div><span>${d.cnt[3]}</span>Triple</div><div><span>${d.cnt[2]}</span>Single</div><div><span>${d.cnt[1]}</span>Nachbar</div><div><span>${d.cnt[0]}</span>Daneben</div></div>
+      <h2>Auswertung</h2>${d.fb.map(t=>`<div class="rules" style="margin-bottom:8px">${esc(t)}</div>`).join('')}
+      <button class="primary" data-act="sc-again">Noch einmal</button><button class="ghost" style="width:100%;margin-top:8px" data-act="sc-reset">Anderes Training wählen</button></div>`;
+    return;
+  }
+  const s=u.st.sc||emptyStats().sc,rate=n=>s['a'+n]?Math.round(s['t'+n]/s['a'+n]*100)+' % ('+s['t'+n]+'/'+s['a'+n]+')':'noch nicht geübt';
+  const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
+  root.innerHTML=`<div class="wrap">${hdr('Scoring-Training',back)}${users}
+    <div class="rules">Wirf 30 Darts (10 Aufnahmen) auf dasselbe Triple und tippe nach jedem Dart, ob du das Triple, nur das Feld, das Nachbarfeld oder gar nichts getroffen hast. Am Ende gibt es eine Auswertung mit Tipps, und die App merkt sich deine Quote.</div>
+    <h2>Ziel wählen</h2>
+    <div class="chips">${[['20','Triple 20'],['19','Triple 19'],['18','Triple 18'],['mix','Mix 20/19/18']].map(([k,t])=>`<button class="chip ${SC.tgt===k?'on':''}" data-act="sc-tgt" data-v="${k}">${t}</button>`).join('')}</div>
+    <button class="primary" data-act="sc-start">Training starten</button>
+    <h2 style="margin-top:20px">Deine Quoten</h2>
+    <div class="dbrow"><b>T20</b><div class="bpt"><i style="width:${s.a20?Math.round(s.t20/s.a20*100):0}%"></i></div><span>${rate(20)}</span></div>
+    <div class="dbrow"><b>T19</b><div class="bpt"><i style="width:${s.a19?Math.round(s.t19/s.a19*100):0}%"></i></div><span>${rate(19)}</span></div>
+    <div class="dbrow"><b>T18</b><div class="bpt"><i style="width:${s.a18?Math.round(s.t18/s.a18*100):0}%"></i></div><span>${rate(18)}</span></div>
+    <div class="rules" style="margin-top:8px">${s.n} Einheiten · Beste Einheit: ${s.bt} Triples</div></div>`;
+}
+
+/* ================= Trainingsplan ================= */
+const PLAN_K='dart-plan',PLAN_COINS={dbl:15,sc:15,f121:15,game:15},PLAN_BONUS=40;
+function planLoad(uid){
+  const d=berlinDay();
+  try{const o=JSON.parse(localStorage.getItem(PLAN_K)||'{}'),e=o&&o[uid];if(e&&e.day===d&&Array.isArray(e.done)) return {day:d,done:e.done.filter(x=>PLAN_COINS[x]),all:e.all?1:0};}catch(x){}
+  return {day:d,done:[],all:0};
+}
+function planSave(uid,e){try{const o=JSON.parse(localStorage.getItem(PLAN_K)||'{}')||{};const d=berlinDay();Object.keys(o).forEach(k=>{if(!o[k]||o[k].day!==d) delete o[k];});o[uid]=e;localStorage.setItem(PLAN_K,JSON.stringify(o));}catch(x){}}
+function planMark(u,id){
+  if(!u||!PLAN_COINS[id]) return [];
+  const e=planLoad(u.id);if(e.done.includes(id)) return [];
+  e.done.push(id);const out=[];
+  let g=socialCoins(u,PLAN_COINS[id]);if(g) out.push('Trainingsplan: +'+g+' Coins');
+  if(e.done.length>=Object.keys(PLAN_COINS).length&&!e.all){e.all=1;g=socialCoins(u,PLAN_BONUS);if(g) out.push('Trainingsplan komplett: +'+g+' Coins');}
+  planSave(u.id,e);return out;
+}
+function planItems(u){
+  const s=u.st,sc=s.sc||emptyStats().sc,dn=n=>n===25?'Bull':'D'+n;
+  const weak=dblWeak(u,5),wtxt=weak.slice(0,3).map(n=>{const q=dblRate(u,n);return dn(n)+(q==null?' (neu)':' ('+Math.round(q*100)+' %)');}).join(', ');
+  let tg='20';
+  if(sc.a20<30) tg='20';else if(sc.a19<30) tg='19';else tg=sc.t20/sc.a20<=sc.t19/sc.a19?'20':'19';
+  const trate=tg==='20'?sc.a20:sc.a19,trT=tg==='20'?sc.t20:sc.t19;
+  const avg=s.x01.darts>=30?s.x01.pts/s.x01.darts*3:0,bavg=avg?Math.max(20,Math.min(110,Math.round(avg))):35;
+  return [
+    {id:'dbl',t:'Doppel-Training: deine schwächsten 5',d:'Deine schwächsten Felder: '+wtxt+'.',act:'plan-dbl'},
+    {id:'sc',t:'Scoring-Training auf Triple '+tg,d:trate>=30?'Deine Quote dort: '+Math.round(trT/trate*100)+' % Triples.':'Hier hast du noch wenig Daten. Die Einheit zeigt dir, wo du stehst.',act:'plan-sc',v:tg},
+    {id:'f121',t:'Finish-Training 121',d:'Beende 121 mit drei Darts und steigere dich Stufe für Stufe.',act:'plan-121'},
+    {id:'game',t:'Ein Spiel gegen einen Bot auf deinem Niveau',d:avg?'Dein Ø liegt bei '+avg.toFixed(1)+'. Du spielst gegen Bot Ø '+bavg+'.':'Noch kein Durchschnitt bekannt. Du spielst gegen Bot Ø '+bavg+'.',act:'plan-game',v:String(bavg)}
+  ];
+}
+function planStart(a,v){
+  const u=charUser();if(!u) return;
+  if(a==='plan-dbl'){DBL.mode='weak';dblStart(u);ui.screen='dbl';}
+  else if(a==='plan-sc'){SC.tgt=v==='19'?'19':'20';scStart(u);ui.screen='sc';}
+  else if(a==='plan-121'){unlockSpeech();newGame(Object.assign({},ui.cfg,{mode:'121',players:1,online:false,slots:[{uid:u.id,bot:0}]}));ui.screen='game';}
+  else if(a==='plan-game'){
+    const av=Math.max(20,Math.min(110,+v||35));unlockSpeech();
+    newGame(Object.assign({},ui.cfg,{mode:'501',players:2,doubleOut:true,doubleIn:false,skip:false,easy:false,bull:false,legsBo:1,setsBo:0,starter:0,online:false,slots:[{uid:u.id,bot:0},{bot:botLevelOf(av),bavg:av,bname:'Trainingsgegner'}]}));
+    ui.screen='game';
+  }
+}
+function renderPlan(){
+  const u=charUser(),back='go-modes';
+  if(!u){root.innerHTML=`<div class="wrap">${hdr('Trainingsplan',back)}<div class="rules">Lege zuerst unter Statistik einen Benutzer an. Der Plan richtet sich nach deinen Daten.</div><button class="primary" data-act="go-stats">Zur Statistik</button></div>`;return;}
+  const e=planLoad(u.id),its=planItems(u);
+  const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
+  root.innerHTML=`<div class="wrap">${hdr('Trainingsplan',back)}${users}
+    <div class="rules">Vier Übungen für heute, abgestimmt auf deine Statistik. Für jede gibt es ${PLAN_COINS.dbl} Coins, und wenn du alle schaffst, noch ${PLAN_BONUS} dazu. Morgen gibt es einen neuen Plan.</div>
+    ${its.map(x=>{const dn=e.done.includes(x.id);return `<div class="ctc ${dn?'done':''}"><span class="ctn">${dn?'✔ ':''}${esc(x.t)}</span><small>${esc(x.d)}</small>${dn?'<small>Heute erledigt</small>':`<button class="primary" style="margin-top:8px;padding:12px" data-act="${x.act}" ${x.v?`data-v="${x.v}"`:''}>Starten</button>`}</div>`;}).join('')}
+    ${e.all?'<div class="cres win">Plan für heute komplett. Bis morgen!</div>':''}
+    <h2>Deine Schwächen im Überblick</h2>${planWeak(u)}</div>`;
+}
+function planWeak(u){
+  const s=u.st,sc=s.sc||emptyStats().sc,rows=[];
+  dblWeak(u,3).forEach(n=>{const e=s.dbl.f[n];rows.push([(n===25?'Bull':'D'+n),e&&e[0]>=6?Math.round(e[1]/e[0]*100)+' % Trefferquote':'zu wenig Daten']);});
+  [20,19,18].forEach(n=>{if(sc['a'+n]>=15) rows.push(['T'+n,Math.round(sc['t'+n]/sc['a'+n]*100)+' % Triples']);});
+  if(s.x01.dAtt>=10) rows.push(['Checkout',Math.round(s.x01.dHit/s.x01.dAtt*100)+' % auf Doppel']);
+  if(s.x01.darts>=30) rows.push(['Durchschnitt','Ø '+(s.x01.pts/s.x01.darts*3).toFixed(1)]);
+  return rows.length?rows.map(r=>`<div class="dbrow"><b>${r[0]}</b><span style="grid-column:2/4">${r[1]}</span></div>`).join(''):'<div class="rules">Noch zu wenig Daten. Spiele ein paar Spiele und Trainings.</div>';
+}
+
+/* ================= Wochen-Challenge ================= */
+const WK_DEF=[{k:'seg',n:20,max:1800},{k:'dbl',n:16,max:30},{k:'bull',max:1500},{k:'seg',n:19,max:1710},{k:'mix',max:1719},{k:'dbl',n:20,max:30},{k:'seg',n:18,max:1620},{k:'dbl',n:8,max:30}];
+function isoWeek(day){
+  const d=new Date(day+'T12:00:00Z'),dn=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-dn+3);
+  const y=d.getUTCFullYear(),j4=new Date(Date.UTC(y,0,4,12)),w=1+Math.round(((d-j4)/864e5-3+((j4.getUTCDay()+6)%7))/7);
+  return {y,w,id:y+'-W'+String(w).padStart(2,'0')};
+}
+const wkDef=id=>WK_DEF[(+String(id).slice(6))%8];
+function wkTitle(d){return d.k==='seg'?'Triple-'+d.n+'-Woche':d.k==='dbl'?'Doppel-'+(d.n)+'-Woche':d.k==='bull'?'Bullseye-Woche':'Mix-Woche (T20, T19, T18)';}
+function wkRule(d){
+  return d.k==='seg'?'30 Darts auf das Triple '+d.n+'. Triple zählt '+3*d.n+', Single im Feld '+d.n+', alles andere 0. Höchstens '+d.max+' Punkte.':
+    d.k==='dbl'?'30 Darts auf das Doppel '+d.n+'. Jeder Treffer zählt einen Punkt. Höchstens 30 Punkte.':
+    d.k==='bull'?'30 Darts auf das Bullseye. Bullseye zählt 50, äußeres Bull 25, alles andere 0. Höchstens 1500 Punkte.':
+    '30 Darts, je drei auf T20, T19 und T18 im Wechsel. Triple zählt das Dreifache, Single den einfachen Wert. Höchstens 1719 Punkte.';
+}
+function wkBtns(d){
+  return d.k==='dbl'?[[1,'Treffer','scs'],[0,'Daneben','scm']]:d.k==='bull'?[[50,'Bullseye','sct'],[25,'Äußeres Bull','scs'],[0,'Daneben','scm']]:[[3,'Triple','sct'],[2,'Single im Feld','scs'],[0,'Daneben','scm']];
+}
+function wkTarget(d,i){return d.k==='mix'?[20,19,18][Math.floor(i/3)%3]:d.n;}
+function wkScore(d,res){return res.reduce((a,x)=>a+(d.k==='seg'||d.k==='mix'?(x.c===3?3*x.n:x.c===2?x.n:0):x.c),0);}
+const WKS={run:null,done:null,board:null,last:null,err:'',busy:false,msg:''};
+const WKB='dart-wk';
+function wkLocal(uid,week){try{const o=JSON.parse(localStorage.getItem(WKB)||'{}');return (o&&o.week===week&&o[uid])||0;}catch(e){return 0;}}
+function wkLocalSet(uid,week,s){try{let o=JSON.parse(localStorage.getItem(WKB)||'{}')||{};if(o.week!==week) o={week};o[uid]=Math.max(o[uid]||0,s);localStorage.setItem(WKB,JSON.stringify(o));}catch(e){}}
+function wkStart(u){const wk=isoWeek(berlinDay());WKS.run={uid:u.id,week:wk.id,def:wkDef(wk.id),res:[]};WKS.done=null;WKS.msg='';}
+function wkThrow(c){
+  const r=WKS.run;if(!r||r.res.length>=SC_N) return;
+  r.res.push({n:wkTarget(r.def,r.res.length),c});
+  if(r.res.length>=SC_N) wkFinish();
+}
+async function wkFinish(){
+  const r=WKS.run,u=findUser(r.uid);WKS.run=null;if(!u) return;
+  const score=wkScore(r.def,r.res),prev=wkLocal(u.id,r.week);
+  wkLocalSet(u.id,r.week,score);
+  u.bp=normBp(u.bp);const notes=[...dgBump(u,'sc',SC_N)];
+  const coins=socialCoins(u,Math.min(30,5+Math.round(score/r.def.max*25)));
+  notes.push(...achSync(u));saveStore();cloudPushSoon();
+  WKS.done={uid:u.id,week:r.week,def:r.def,score,best:Math.max(prev,score),coins,notes,rank:null};
+  if(typeof render==='function') render();
+  const du=duelUser();
+  if(du&&du.id===u.id&&cloudOn()){
+    try{const x=await rpc('dart_weekly_submit',{p_token:ACC.token,p_week:r.week,p_score:score});WKS.done.rank=x.rank;WKS.done.total=x.total;WKS.done.best=x.best;}
+    catch(e){WKS.done.err=e.message;}
+    if(typeof render==='function'&&ui.screen==='wk') render();
+  }
+}
+async function wkLoad(){
+  const u=duelUser();if(!u||!cloudOn()||WKS.busy) return;
+  WKS.busy=true;WKS.err='';if(ui.screen==='wk') render();
+  try{
+    WKS.board=await rpc('dart_weekly_board',{p_token:ACC.token,p_back:0});
+    const last=await rpc('dart_weekly_board',{p_token:ACC.token,p_back:1});WKS.last=last;
+    wkPayLast(u,last);
+  }catch(e){WKS.err=e.message;}
+  WKS.busy=false;if(ui.screen==='wk') render();
+}
+function wkPayLast(u,last){
+  if(!last||!last.mine||!last.week) return;
+  let paid=[];try{paid=JSON.parse(localStorage.getItem('dart-wkpaid')||'[]');}catch(e){}
+  const key=u.id+':'+last.week;if(!Array.isArray(paid)||paid.includes(key)) return;
+  const rk=last.mine.rank,g=rk===1?150:rk===2?100:rk===3?60:20;
+  u.bp=normBp(u.bp);u.bp.ce+=g;paid.push(key);
+  try{localStorage.setItem('dart-wkpaid',JSON.stringify(paid.slice(-40)));}catch(e){}
+  saveStore();cloudPushSoon();WKS.msg='Letzte Woche: Platz '+rk+' von '+last.total+'. +'+g+' 🪙 Coins';
+}
+function renderWk(){
+  const u=charUser(),back='go-modes',wk=isoWeek(berlinDay()),def=wkDef(wk.id);
+  if(!u){root.innerHTML=`<div class="wrap">${hdr('Wochen-Challenge',back)}<div class="rules">Lege zuerst unter Statistik einen Benutzer an.</div><button class="primary" data-act="go-stats">Zur Statistik</button></div>`;return;}
+  const r=WKS.run;
+  if(r){
+    const i=r.res.length,n=wkTarget(r.def,i);
+    root.innerHTML=`<div class="wrap">${hdr('Wochen-Challenge','wk-stop')}
+      <div class="dbtarget"><small>Ziel</small><b>${r.def.k==='bull'?'Bull':r.def.k==='dbl'?'D'+n:'T'+n}</b><span>Dart ${i%3+1} von 3 · Aufnahme ${Math.floor(i/3)+1} von 10</span></div>
+      <div class="scbtns ${wkBtns(r.def).length===3?'c3':''}">${wkBtns(r.def).map(([c,t,k])=>`<button class="${k}" data-act="wk-hit" data-v="${c}">${t}</button>`).join('')}</div>
+      <div class="rules" style="margin-top:12px">${wkScore(r.def,r.res)} Punkte nach ${i} Darts. ${esc(wkRule(r.def))}</div>
+      <button class="ghost" style="width:100%;margin-top:8px" data-act="wk-undo" ${i?'':'disabled'}>Letzten Dart zurücknehmen</button></div>`;
+    return;
+  }
+  const d=WKS.done&&WKS.done.uid===u.id?WKS.done:null,du=duelUser(),online=!!(du&&du.id===u.id&&cloudOn());
+  const best=wkLocal(u.id,wk.id);
+  const brd=WKS.board&&WKS.board.week===wk.id?WKS.board:null;
+  const rows=brd?brd.rows.map(x=>`<div class="lbrow ${x.me?'me':''}"><b>${x.rank}</b><span>${esc(x.name)}</span><em>${x.score}</em></div>`).join(''):'';
+  root.innerHTML=`<div class="wrap">${hdr('Wochen-Challenge',back)}
+    <div class="rules"><b>${esc(wkTitle(def))}</b> · Woche ${wk.w}<br>${esc(wkRule(def))}<br>Du darfst beliebig oft werfen. Gewertet wird dein bester Versuch. Die Punkte trägst du selbst ein, deshalb ist die Rangliste auf Fairness unter Freunden angewiesen.</div>
+    ${d?`<div class="cres win"><b>${d.score} Punkte</b><div>Dein bester Wert diese Woche: ${d.best}</div>${d.rank?`<div>Platz ${d.rank} von ${d.total}</div>`:''}${d.coins>0?`<div>+${d.coins} 🪙 Coins</div>`:''}${d.err?`<div class="err">${esc(d.err)}</div>`:''}${d.notes.map(n=>`<div class="cnew">${esc(n)}</div>`).join('')}</div>`:''}
+    ${WKS.msg?`<div class="cres win">${esc(WKS.msg)}</div>`:''}
+    <button class="primary" data-act="wk-start">${best?'Neuen Versuch starten':'Challenge starten'}</button>
+    <div class="rules" style="margin-top:12px">Dein bester Wert diese Woche: <b>${best||'–'}</b> von höchstens ${def.max}.${online?'':' Für die Rangliste brauchst du ein Konto auf dem Server (Konto-Bereich).'}</div>
+    ${online?`<h2>Rangliste dieser Woche</h2><div class="row" style="margin-bottom:8px"><button class="ghost" data-act="wk-load">${WKS.busy?'Lädt …':'Aktualisieren'}</button></div>${WKS.err?`<div class="err">${esc(WKS.err)}</div>`:''}${brd?(rows||'<div class="rules">Noch niemand hat diese Woche gewertet.</div>')+(brd.mine&&!brd.rows.some(x=>x.me)?`<div class="lbrow me"><b>${brd.mine.rank}</b><span>Du</span><em>${brd.mine.score}</em></div>`:''):''}
+    <div class="rules" style="margin-top:8px">Am Ende der Woche gibt es Coins für die Plätze 1 bis 3 (150, 100, 60) und 20 Coins für jede Teilnahme.</div>`:''}</div>`;
+  if(online&&!brd&&!WKS.busy&&!WKS.err) setTimeout(wkLoad,0);
+}
+
+/* ================= Rating (alle Spielarten) ================= */
+const RT_T=[[0,'Neuling'],[800,'Kellerspieler'],[950,'Stammtischspieler'],[1100,'Vereinsspieler'],[1250,'Ligaspieler'],[1400,'Landesklasse'],[1550,'Nationalspieler'],[1700,'Profi-Anwärter'],[1850,'Tour-Profi'],[2000,'Weltklasse']];
+const ratTitle=r=>{let t=RT_T[0];RT_T.forEach(x=>{if(r>=x[0]) t=x;});return t;};
+const ratNext=r=>RT_T.find(x=>x[0]>r)||null;
+const botRat=a=>Math.round(Math.max(500,Math.min(2300,500+a*15)));
+function ratOf(u){if(!u.st.rt) u.st.rt=emptyStats().rt;if(!Array.isArray(u.st.rt.h)) u.st.rt.h=[];return u.st.rt;}
+function ratOpp(q){
+  if(q.bot) return botRat(botAvgOf(q));
+  const o=findUser(q.ruid)||findUser(q.uid);return o?ratOf(o).r:1000;
+}
+function ratStep(cur,n,g,i,win,opp,hc){
+  const K=(n<30?32:20)*(hc?0.5:1);let d=0;
+  opp.forEach(o=>{const S=win?1:(o.j===g.winner?0:0.5),E=1/(1+Math.pow(10,(o.r-cur)/400)),sc=(o.q.bot||!(o.q.uid||o.q.ruid))?0.6:1;d+=sc*(S-E);});
+  return Math.round(K*d/opp.length);
+}
+function ratUpdate(u,g,i,win){
+  const m=g.cfg.mode,key=isStd(m)?'x':m==='cricket'?'c':m==='killer'?'k':null;
+  if(!key||g.players.length<2||!(g.winner>=0)) return null;
+  const p=g.players[i];if(!p||p.ghost&&false) return null;
+  if(isStd(m)&&!(p.darts>0)) return null;
+  if(!g.rt0) g.rt0=g.players.map(ratOpp);
+  const rt=ratOf(u),opp=g.players.map((q,j)=>({q,j,r:g.rt0[j]})).filter(x=>x.j!==i);
+  const hc=g.players.some(q=>q.start0&&q.start0!==+m)||g.players.some(q=>q.out!==g.players[0].out||!!q.dIn!==!!g.players[0].dIn);
+  const d=ratStep(rt.r,rt.n,g,i,win,opp,hc),dm=ratStep(rt['r'+key],rt['n'+key],g,i,win,opp,hc);
+  rt.r=Math.max(100,Math.min(3500,rt.r+d));rt.n++;if(win) rt.w++;else rt.l++;rt.pk=Math.max(rt.pk,rt.r);
+  rt['r'+key]=Math.max(100,Math.min(3500,rt['r'+key]+dm));rt['n'+key]++;
+  rt.h.push(rt.r);if(rt.h.length>40) rt.h.splice(0,rt.h.length-40);
+  return 'Rating: '+rt.r+' ('+(d>=0?'+':'')+d+')';
+}
+function ratSpark(h){
+  if(h.length<2) return '<div class="rules">Nach ein paar Spielen siehst du hier deinen Verlauf.</div>';
+  const mn=Math.min.apply(null,h),mx=Math.max.apply(null,h),sp=Math.max(20,mx-mn),W=320,H=90;
+  const pts=h.map((v,k)=>(k/(h.length-1)*W).toFixed(1)+','+(H-6-(v-mn)/sp*(H-12)).toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Rating-Verlauf der letzten ${h.length} Spiele"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="rules" style="display:flex;justify-content:space-between"><span>niedrigster Wert ${mn}</span><span>höchster Wert ${mx}</span></div>`;
+}
+function renderRating(){
+  const u=charUser(),back='go-stats';
+  if(!u){root.innerHTML=`<div class="wrap">${hdr('Rating',back)}<div class="rules">Lege zuerst unter Statistik einen Benutzer an.</div></div>`;return;}
+  const rt=ratOf(u),t=ratTitle(rt.r),nx=ratNext(rt.r),last=rt.h.length>1?rt.h[rt.h.length-1]-rt.h[rt.h.length-2]:0;
+  const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
+  const rank=STORE.users.slice().sort((a,b)=>ratOf(b).r-ratOf(a).r);
+  root.innerHTML=`<div class="wrap">${hdr('Rating',back)}${users}
+    <div class="ratbig"><small>${esc(u.name)}</small><b>${rt.r}</b><span>${esc(t[1])}${rt.n?` · letztes Spiel ${last>=0?'+':''}${last}`:''}</span>${nx?`<div class="bpt"><i style="width:${Math.round((rt.r-t[0])/(nx[0]-t[0])*100)}%"></i></div><small>Noch ${nx[0]-rt.r} bis ${esc(nx[1])}</small>`:'<small>Höchste Stufe erreicht</small>'}</div>
+    <div class="sgrid"><div><span>${rt.n}</span>Spiele</div><div><span>${rt.w}</span>Siege</div><div><span>${rt.l}</span>Niederlagen</div><div><span>${rt.pk}</span>Höchstwert</div></div>
+    <h2>Verlauf</h2>${ratSpark(rt.h)}
+    <h2>Nach Spielart</h2>
+    <div class="dbrow"><b>301 · 501 · 701</b><span style="grid-column:2/4">${rt.rx} (${rt.nx} Spiele)</span></div>
+    <div class="dbrow"><b>Cricket</b><span style="grid-column:2/4">${rt.rc} (${rt.nc} Spiele)</span></div>
+    <div class="dbrow"><b>Killer</b><span style="grid-column:2/4">${rt.rk} (${rt.nk} Spiele)</span></div>
+    ${rank.length>1?`<h2>Auf diesem Gerät</h2>${rank.map((x,k)=>`<div class="lbrow ${x.id===u.id?'me':''}"><b>${k+1}</b><span>${esc(x.name)}</span><em>${ratOf(x).r}</em></div>`).join('')}`:''}
+    <h2>So funktioniert das Rating</h2>
+    <div class="rules">Jeder startet bei 1000. Jedes beendete Spiel mit mindestens zwei Spielern zählt: 301, 501, 701, Cricket und Killer, ob gegen Freunde, Bots, im Turnier, in der Karriere, im Fernduell oder online. Wer gegen einen stärkeren Gegner gewinnt, bekommt mehr Punkte, als wenn er einen schwächeren schlägt. Bots und Gäste zählen nur zu 60 %, damit sich das Rating nicht gegen schwache Gegner hochspielen lässt. Spiele mit Handicap zählen nur halb. Trainingsmodi zählen nicht.</div>
+    <h2>Stärke der Bots</h2>
+    ${BOT_LEVELS.map(b=>`<div class="dbrow"><b>${esc(b.name)}</b><span style="grid-column:2/4">Ø ${b.avg} · Rating ${botRat(+b.avg)}</span></div>`).join('')}</div>`;
+}
+
+/* ================= Chat (live im Raum und bei Fernduellen) ================= */
+const CHAT={open:false,live:false,duel:'',title:'',msgs:[],unread:0,busy:false,err:'',timer:null,last:0};
+const CHAT_Q=['Viel Glück!','Gut gespielt!','Knapp!','Starker Wurf!','Revanche?','GG'];
+const chatClean=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f]+/g,' ').trim().slice(0,200);
+function chatPush(m){CHAT.msgs.push(m);if(CHAT.msgs.length>120) CHAT.msgs.splice(0,CHAT.msgs.length-120);if(!CHAT.open&&!m.me) CHAT.unread++;}
+function chatReset(){CHAT.msgs=[];CHAT.unread=0;CHAT.last=0;CHAT.err='';if(CHAT.timer){clearInterval(CHAT.timer);CHAT.timer=null;}if(CHAT.open){CHAT.open=false;chatRender();}}
+function chatMe(){const p=G&&G.players&&G.players.find(q=>q.owner===NET.me);return p?p.name:'Ich';}
+function chatSend(text){
+  const x=chatClean(text);if(!x) return Promise.resolve(false);
+  if(CHAT.live){
+    if(!NET.role) return Promise.resolve(false);
+    chatPush({me:1,n:chatMe(),x});
+    if(NET.role==='host') netBroadcast({t:'chat',n:chatMe(),x});
+    else if(NET.conn&&NET.conn.open) netSend(NET.conn,{t:'chat',x});
+    chatRender();return Promise.resolve(true);
+  }
+  if(!CHAT.duel||!ACC.token) return Promise.resolve(false);
+  CHAT.busy=true;CHAT.err='';chatRender();
+  return rpc('dart_chat_send',{p_token:ACC.token,p_duel:CHAT.duel,p_msg:x}).then(()=>chatPoll()).catch(e=>{CHAT.err=e.message;}).then(()=>{CHAT.busy=false;chatRender();return true;});
+}
+function hostChat(conn,m){
+  const x=chatClean(m.x);if(!x) return;
+  const now=Date.now();if(conn.__ct&&now-conn.__ct<700) return;conn.__ct=now;
+  const sl=ui.cfg.slots.slice(0,ui.cfg.players).find(s=>s.remote&&s.cid===conn.__cid),n=String(sl&&sl.rname||'Gast').slice(0,16);
+  chatPush({me:0,n,x});
+  Object.keys(NET.conns).forEach(k=>{const c=NET.conns[k];if(c&&c.conn!==conn&&c.conn.open) netSend(c.conn,{t:'chat',n,x});});
+  chatRender();if(ui.screen==='game'&&!CHAT.open) render();
+}
+function guestChat(m){
+  const x=chatClean(m.x);if(!x) return;
+  CHAT.live=true;chatPush({me:0,n:String(m.n||'').slice(0,16)||'Mitspieler',x});
+  chatRender();if(ui.screen==='game'&&!CHAT.open) render();
+}
+async function chatPoll(){
+  if(CHAT.live||!CHAT.duel||!ACC.token) return;
+  try{
+    const r=await rpc('dart_chat_list',{p_token:ACC.token,p_duel:CHAT.duel,p_after:CHAT.last});
+    (r&&r.msgs||[]).forEach(m=>{if(m.id>CHAT.last){CHAT.last=m.id;CHAT.msgs.push({me:m.me?1:0,n:String(m.n||''),x:String(m.x||'')});}});
+    if(CHAT.msgs.length>120) CHAT.msgs.splice(0,CHAT.msgs.length-120);
+    CHAT.err='';
+  }catch(e){CHAT.err=e.message;}
+  chatRender();
+}
+function chatOpen(live,duel,title){
+  if(live!==CHAT.live||duel!==CHAT.duel){CHAT.msgs=[];CHAT.last=0;}
+  CHAT.live=!!live;CHAT.duel=duel||'';CHAT.title=title||'Chat';CHAT.open=true;CHAT.unread=0;CHAT.err='';
+  if(CHAT.timer){clearInterval(CHAT.timer);CHAT.timer=null;}
+  if(!live){chatPoll();CHAT.timer=setInterval(()=>{if(CHAT.open) chatPoll();},6000);}
+  chatRender();
+}
+function chatClose(){CHAT.open=false;if(CHAT.timer){clearInterval(CHAT.timer);CHAT.timer=null;}chatRender();}
+function chatHtml(){
+  return `<div class="chhd"><b>${esc(CHAT.title)}</b><button class="small" data-ch="close" aria-label="Chat schließen">✕</button></div>
+    <div class="chlist" id="chlist">${CHAT.msgs.length?CHAT.msgs.map(m=>`<div class="chm ${m.me?'me':''}"><small>${m.me?'Du':esc(m.n)}</small>${esc(m.x)}</div>`).join(''):'<div class="chm empty">Noch keine Nachrichten.</div>'}</div>
+    ${CHAT.err?`<div class="err" style="margin:4px 10px">${esc(CHAT.err)}</div>`:''}
+    <div class="chq">${CHAT_Q.map((q,i)=>`<button class="chip sm" data-ch="q" data-v="${i}">${esc(q)}</button>`).join('')}</div>
+    <div class="chin"><input type="text" id="chatin" maxlength="200" placeholder="Nachricht" autocomplete="off"><button class="primary" data-ch="send" ${CHAT.busy?'disabled':''}>Senden</button></div>`;
+}
+function chatBox(){
+  if(typeof document==='undefined'||!document.body||!document.createElement) return null;
+  let b=document.getElementById('chatbox');
+  if(!b){
+    b=document.createElement('div');b.id='chatbox';b.className='chatbox';b.style.display='none';document.body.appendChild(b);
+    b.addEventListener('click',e=>{
+      const t=e.target.closest?e.target.closest('[data-ch]'):null;if(!t) return;
+      const a=t.getAttribute('data-ch');
+      if(a==='close'){chatClose();if(ui.screen==='game'||ui.screen==='duels') render();}
+      else if(a==='q') chatSend(CHAT_Q[+t.getAttribute('data-v')]);
+      else if(a==='send'){const i=b.querySelector('#chatin');if(i&&i.value.trim()){const v=i.value;i.value='';chatSend(v);}}
+    });
+    b.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='chatin'){e.preventDefault();const v=e.target.value;if(v.trim()){e.target.value='';chatSend(v);}}});
+  }
+  return b;
+}
+function chatRender(){
+  const b=chatBox();if(!b) return;
+  if(!CHAT.open){b.style.display='none';b.innerHTML='';return;}
+  const old=b.querySelector('#chatin'),val=old?old.value:'',foc=!!old&&document.activeElement===old;
+  b.style.display='flex';b.innerHTML=chatHtml();
+  const i=b.querySelector('#chatin');if(i){i.value=val;if(foc) try{i.focus();}catch(e){}}
+  const l=b.querySelector('#chlist');if(l) l.scrollTop=l.scrollHeight;
+}
+const chatBtn=()=>NET.role&&G&&G.online?`<button class="small ic" data-act="chat-live" aria-label="Chat öffnen">💬${CHAT.unread?`<i class="bdg">${CHAT.unread}</i>`:''}</button>`:'';
+
 function render(){
-  ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,dbl:renderDbl,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin}[ui.screen]||renderGame)();
+  ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin}[ui.screen]||renderGame)();
   try{if(document.documentElement&&document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme',themeOf(ui.cfg.theme));}catch(e){}
   netSync();
   if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('gamemode',ui.screen==='game');
@@ -4653,6 +5300,28 @@ root.addEventListener('click',e=>{
   else if(a==='duel-cancel'){rpc('dart_duel_cancel',{p_token:ACC.token,p_id:v}).then(duelLoad).catch(e=>{DU.err=e.message;render();});}
   else if(a==='duel-after'){duelAfter();}
   else if(a==='story-toggle'){ui.storyAll=!ui.storyAll;}
+  else if(a.startsWith('hv-')){hvAct(a,v);}
+  else if(a==='go-plan'){ui.screen='plan';}
+  else if(a==='go-sc'){ui.screen='sc';SC.done=null;SC.run=null;}
+  else if(a==='go-wk'){ui.screen='wk';WKS.done=null;WKS.run=null;WKS.msg='';WKS.err='';}
+  else if(a==='go-rating'){ui.screen='rating';}
+  else if(a==='sc-tgt'){SC.tgt=v;}
+  else if(a==='sc-start'||a==='sc-again'){const u=charUser();if(u) scStart(u);}
+  else if(a==='sc-hit'){scThrow(+v);}
+  else if(a==='sc-undo'){if(SC.run&&SC.run.res.length) SC.run.res.pop();}
+  else if(a==='sc-stop'){SC.run=null;ui.screen='modes';}
+  else if(a==='sc-reset'){SC.done=null;SC.run=null;}
+  else if(a==='wk-start'){const u=charUser();if(u) wkStart(u);}
+  else if(a==='wk-hit'){wkThrow(+v);}
+  else if(a==='wk-undo'){if(WKS.run&&WKS.run.res.length) WKS.run.res.pop();}
+  else if(a==='wk-stop'){WKS.run=null;ui.screen='modes';}
+  else if(a==='wk-load'){wkLoad();}
+  else if(a.startsWith('plan-')){planStart(a,v);}
+  else if(a==='chat-live'){chatOpen(true,'','Chat im Raum');}
+  else if(a==='chat-duel'){const d=(DU.list||[]).find(x=>x.id===v);chatOpen(false,v,'Chat mit '+(d?d.opp:'Gegner'));}
+  else if(a==='go-replays'||a.startsWith('rp-')){rpAct(a,v);}
+  else if(a==='hc-suggest'){hcSuggest();}
+  else if(a==='hintsn'){ui.cfg.hintsN=+v;saveSetup();}
   else if(a==='go-career'){ui.screen='career';ui.carRes=null;}
   else if(a==='car-home'){ui.screen='home';}
   else if(a==='car-back'){ui.screen='career';ui.carRes=null;}
@@ -4669,7 +5338,7 @@ root.addEventListener('click',e=>{
   else if(a==='h100-start'){h100Start();return;}
   else if(a==='h100-hit'){h100Answer({h:true,d:+v});}
   else if(a==='h100-miss'){h100Answer({h:false,d:3});}
-  else if(a==='h100-score'){const x=Math.round(+H100.run.val);if(H100.run.val===''||!Number.isFinite(x)||x<0||x>180||H100_IMPOSSIBLE.includes(x)) H100.run.err='Bitte eine mögliche Punktzahl von 0 bis 180 eingeben (z. B. ist 179 nicht möglich).';else h100Answer(x);}
+  else if(a==='h100-score'){const x=Math.round(+H100.run.val);if(H100.run.val===''||!Number.isFinite(x)||x<0||x>180||H100_IMPOSSIBLE.includes(x)) H100.run.err='Bitte eine mögliche Punktzahl von 0 bis 180 eingeben (z. B. ist 179 nicht möglich).';else if(H100.run.kind==='score_seg'&&(x%(+H100.run.targets[0])||x>9*(+H100.run.targets[0]))) H100.run.err='Bei der Feld-Jagd sind nur Vielfache von '+H100.run.targets[0]+' bis '+9*(+H100.run.targets[0])+' möglich.';else if(H100.run.kind==='score_bull'&&(x%25||x>150)) H100.run.err='Bei der Bull-Jagd sind nur Vielfache von 25 bis 150 möglich.';else h100Answer(x);}
   else if(a==='h100-undo'){if(H100.run&&H100.run.res.length&&!H100.busy){H100.run.res.pop();H100.run.err='';H100.run.fatal=false;h100Save();}}
   else if(a==='h100-send'){h100Submit();return;}
   else if(a==='h100-leave'){H100.run=null;H100.err='';h100Load();}

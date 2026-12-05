@@ -284,8 +284,13 @@ create or replace function public.dart100_final(p_day date) returns timestamptz
 language sql immutable as $$ select public.dart100_closes(p_day) + interval '1 hour' $$;
 
 -- Spielart des Tages: Finish-Folge, Score-Jagd, Doppel-Training im Wechsel
+-- Jeder Block aus 13 Tagen enthält alle 13 Spielarten genau einmal, in jedem Block neu gemischt.
 create or replace function public.dart100_kind(p_day date) returns text
-language sql immutable as $$ select (array['finish','score','doubles'])[((p_day - date '2025-01-01') % 3) + 1] $$;
+language sql immutable as $$
+  select k from unnest(array['finish','score','doubles','finish_low','finish_high','finish_odd','finish_two',
+                             'doubles_low','doubles_high','doubles_one','bull','score_seg','score_bull']) k
+   order by md5(((p_day - date '2025-01-01') / 13)::text || ':' || k)
+   offset ((p_day - date '2025-01-01') % 13) limit 1 $$;
 
 -- Aufgaben des Tages (für alle gleich, aus dem Datum abgeleitet)
 create or replace function public.dart100_targets(p_day date) returns jsonb
@@ -305,6 +310,30 @@ begin
     select coalesce(jsonb_agg(d order by h), '[]'::jsonb) into out from (
       select d, md5(p_day::text || ':' || d) as h from unnest(array[2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,50]) d
       order by md5(p_day::text || ':' || d) limit 10) t;
+  elsif k in ('finish_low','finish_high','finish_odd','finish_two') then
+    select coalesce(jsonb_agg(x order by x), '[]'::jsonb) into out from (
+      select x from generate_series(2,170) x
+       where case k
+               when 'finish_low'  then x between 2 and 60
+               when 'finish_high' then x between 101 and 170
+               when 'finish_odd'  then x between 41 and 99 and x % 2 = 1
+               else x between 41 and 110 and public.dart100_min_darts(x) = 2 end
+         and public.dart100_min_darts(x) <= 3
+       order by md5(p_day::text || ':' || k || ':' || x) limit 10) t;
+  elsif k = 'doubles_low' then
+    select jsonb_agg(d order by md5(p_day::text || ':' || d)) into out from generate_series(2,20,2) d;
+  elsif k = 'doubles_high' then
+    select jsonb_agg(d order by md5(p_day::text || ':' || d)) into out from generate_series(22,40,2) d;
+  elsif k = 'doubles_one' then
+    v := (array[2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,50])[1 + (get_byte(decode(md5(p_day::text || ':one'), 'hex'), 0) % 21)];
+    select jsonb_agg(v) into out from generate_series(1,10);
+  elsif k = 'bull' then
+    out := '[50,50,50,50,50,50,50,50,50,50]'::jsonb;
+  elsif k = 'score_seg' then
+    v := 13 + (get_byte(decode(md5(p_day::text || ':seg'), 'hex'), 0) % 8);
+    select jsonb_agg(v) into out from generate_series(1,10);
+  elsif k = 'score_bull' then
+    out := '[25,25,25,25,25,25,25,25,25,25]'::jsonb;
   else
     out := '[0,0,0,0,0,0,0,0,0,0]'::jsonb;  -- Score-Jagd: 10 Aufnahmen
   end if;
@@ -387,7 +416,7 @@ begin
          coalesce((select jsonb_build_object('rank', pos, 'pts', pts, 'days', days) from rk where player_id = v_me), 'null'::jsonb)
     into v_month, v_mm from rk;
   return jsonb_build_object('now', v_now, 'day', v_day, 'opens', v_open, 'closes', v_close, 'state', v_state,
-    'kind', public.dart100_kind(v_day), 'opens_txt', to_char(v_open at time zone 'Europe/Berlin', 'HH24:MI'),
+    'kind', public.dart100_kind(v_day), 't0', (public.dart100_targets(v_day) ->> 0)::int, 'opens_txt', to_char(v_open at time zone 'Europe/Berlin', 'HH24:MI'),
     'closes_txt', to_char((v_close - interval '1 minute') at time zone 'Europe/Berlin', 'HH24:MI'),
     'month', to_char(v_ms, 'YYYY-MM'), 'my', v_my, 'lb', v_lb, 'ranking', v_month, 'my_month', v_mm);
 end $$;
@@ -440,10 +469,13 @@ begin
   if jsonb_typeof(p_result) <> 'array' or jsonb_array_length(p_result) <> 10 then return jsonb_build_object('error','bad_result'); end if;
   for i in 0..9 loop
     e := p_result -> i;
-    if v_run.kind = 'score' then
+    if v_run.kind in ('score','score_seg','score_bull') then
       if jsonb_typeof(e) <> 'number' then return jsonb_build_object('error','bad_result'); end if;
       t := (e #>> '{}')::numeric::int;
       if (e #>> '{}')::numeric <> t or not public.dart100_score_ok(t) then return jsonb_build_object('error','bad_result'); end if;
+      if v_run.kind = 'score_seg' and (t % (v_run.targets ->> 0)::int <> 0 or t > 9 * (v_run.targets ->> 0)::int) then
+        return jsonb_build_object('error','bad_result'); end if;
+      if v_run.kind = 'score_bull' and (t % 25 <> 0 or t > 150) then return jsonb_build_object('error','bad_result'); end if;
       v_score := v_score + t; v_darts := v_darts + 3;
     else
       if jsonb_typeof(e) <> 'object' or jsonb_typeof(e->'h') <> 'boolean' or jsonb_typeof(e->'d') <> 'number' then
@@ -791,3 +823,109 @@ grant execute on function public.dart_duel_list(uuid) to anon, authenticated;
 grant execute on function public.dart_duel_respond(uuid, uuid, int) to anon, authenticated;
 grant execute on function public.dart_duel_record(uuid, uuid, jsonb) to anon, authenticated;
 grant execute on function public.dart_duel_cancel(uuid, uuid) to anon, authenticated;
+
+-- =====================================================================
+-- ERWEITERUNG 5: Wochen-Challenge (Rangliste) und Chat bei Fernduellen
+-- (darf mehrfach ausgeführt werden)
+-- =====================================================================
+create table if not exists public.dart_weekly (
+  week       text not null,
+  player     uuid not null references public.dart_players(id) on delete cascade,
+  score      int  not null,
+  tries      int  not null default 1,
+  updated_at timestamptz not null default now(),
+  primary key (week, player)
+);
+alter table public.dart_weekly enable row level security;
+revoke all on public.dart_weekly from anon, authenticated;
+
+create or replace function public.dart_weekly_week(p_back int default 0) returns text
+language sql stable set search_path = public as $$
+  select to_char(((now() at time zone 'Europe/Berlin')::date - p_back * 7), 'IYYY-"W"IW')
+$$;
+revoke all on function public.dart_weekly_week(int) from public, anon, authenticated;
+
+-- Höchstmögliche Punktzahl der Woche (Aufgabe richtet sich nach der Kalenderwoche, wie in der App)
+create or replace function public.dart_weekly_max(p_week text) returns int
+language plpgsql immutable set search_path = public as $$
+declare w int := substr(p_week, 7)::int;
+begin
+  return (array[1800, 30, 1500, 1710, 1719, 30, 1620, 30])[(w % 8) + 1];
+end $$;
+revoke all on function public.dart_weekly_max(text) from public, anon, authenticated;
+
+create or replace function public.dart_weekly_submit(p_token uuid, p_week text, p_score int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_best int; v_rank int; v_total int;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  if p_week is distinct from public.dart_weekly_week(0) then return jsonb_build_object('error','bad_week'); end if;
+  if p_score is null or p_score < 0 or p_score > public.dart_weekly_max(p_week) then return jsonb_build_object('error','bad_data'); end if;
+  insert into public.dart_weekly (week, player, score) values (p_week, v_me, p_score)
+  on conflict (week, player) do update
+     set score = greatest(public.dart_weekly.score, excluded.score), tries = public.dart_weekly.tries + 1, updated_at = now();
+  select score into v_best from public.dart_weekly where week = p_week and player = v_me;
+  select count(*) + 1 into v_rank from public.dart_weekly where week = p_week and score > v_best;
+  select count(*) into v_total from public.dart_weekly where week = p_week;
+  return jsonb_build_object('ok', true, 'week', p_week, 'best', v_best, 'rank', v_rank, 'total', v_total);
+end $$;
+
+create or replace function public.dart_weekly_board(p_token uuid, p_back int default 0)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_week text; v_rows jsonb; v_mine jsonb; v_total int;
+begin
+  if p_back < 0 or p_back > 1 then p_back := 0; end if;
+  v_week := public.dart_weekly_week(p_back);
+  select count(*) into v_total from public.dart_weekly where week = v_week;
+  select coalesce(jsonb_agg(jsonb_build_object('rank', r.rank, 'name', r.name, 'score', r.score, 'me', r.player = v_me) order by r.rank, r.name), '[]'::jsonb) into v_rows
+    from (select w.player, p.name, w.score, rank() over (order by w.score desc) as rank
+            from public.dart_weekly w join public.dart_players p on p.id = w.player where w.week = v_week) r
+   where r.rank <= 20;
+  select jsonb_build_object('rank', r.rank, 'score', r.score) into v_mine
+    from (select w.player, w.score, rank() over (order by w.score desc) as rank from public.dart_weekly w where w.week = v_week) r
+   where r.player = v_me;
+  return jsonb_build_object('ok', true, 'week', v_week, 'total', v_total, 'rows', v_rows, 'mine', v_mine);
+end $$;
+
+-- Chat zu einem Fernduell (nur die beiden Spieler des Duells)
+create table if not exists public.dart_chat (
+  id         bigserial primary key,
+  duel       uuid not null references public.dart_duels(id) on delete cascade,
+  sender     uuid not null references public.dart_players(id) on delete cascade,
+  msg        text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.dart_chat enable row level security;
+revoke all on public.dart_chat from anon, authenticated;
+create index if not exists dart_chat_duel_idx on public.dart_chat (duel, id);
+
+create or replace function public.dart_chat_send(p_token uuid, p_duel uuid, p_msg text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); v_msg text;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  if not exists (select 1 from public.dart_duels where id = p_duel and (a = v_me or b = v_me)) then return jsonb_build_object('error','not_found'); end if;
+  v_msg := btrim(regexp_replace(coalesce(p_msg, ''), '[[:cntrl:]]+', ' ', 'g'));
+  if char_length(v_msg) < 1 or char_length(v_msg) > 200 then return jsonb_build_object('error','bad_msg'); end if;
+  if exists (select 1 from public.dart_chat where sender = v_me and created_at > now() - interval '1 second') then return jsonb_build_object('error','rate'); end if;
+  insert into public.dart_chat (duel, sender, msg) values (p_duel, v_me, v_msg);
+  delete from public.dart_chat where duel = p_duel and id <= (select coalesce(max(id), 0) - 200 from public.dart_chat where duel = p_duel);
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.dart_chat_list(p_token uuid, p_duel uuid, p_after bigint default 0)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.dart_player_from_token(p_token); r jsonb;
+begin
+  if v_me is null then return jsonb_build_object('error','no_session'); end if;
+  if not exists (select 1 from public.dart_duels where id = p_duel and (a = v_me or b = v_me)) then return jsonb_build_object('error','not_found'); end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'me', c.sender = v_me, 'n', p.name, 'x', c.msg, 't', c.created_at) order by c.id), '[]'::jsonb) into r
+    from (select * from public.dart_chat where duel = p_duel and id > coalesce(p_after, 0) order by id desc limit 100) c
+    join public.dart_players p on p.id = c.sender;
+  return jsonb_build_object('ok', true, 'msgs', r);
+end $$;
+
+grant execute on function public.dart_weekly_submit(uuid, text, int) to anon, authenticated;
+grant execute on function public.dart_weekly_board(uuid, int) to anon, authenticated;
+grant execute on function public.dart_chat_send(uuid, uuid, text) to anon, authenticated;
+grant execute on function public.dart_chat_list(uuid, uuid, bigint) to anon, authenticated;

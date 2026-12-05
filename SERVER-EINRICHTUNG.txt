@@ -133,6 +133,19 @@ Beide müssen dafür nie gleichzeitig online sein. Ergebnisse stammen von den Ge
 Der Server prüft das Format der Aufnahmen und wer an der Reihe ist, kann aber nicht nachprüfen,
 ob jemand beim Nachspielen schummelt.
 
+WOCHEN-CHALLENGE UND CHAT (neu)
+-------------------------------
+Für die Rangliste der Wochen-Challenge, für neue Aufgaben bei "The 100" und für den Chat bei
+Fernduellen muss der aktuelle Inhalt von supabase-setup.sql noch einmal im SQL Editor ausgeführt
+werden (Abschnitt "ERWEITERUNG 5", die Änderungen an "The 100" stehen weiter oben im selben Skript).
+Das Skript darf beliebig oft laufen, bestehende Konten und Daten bleiben unverändert.
+- Wochen-Challenge: Jede Kalenderwoche gibt es eine andere Aufgabe, für alle gleich. Die
+  Punkte tragen die Spieler selbst ein. Der Server prüft nur, ob der Wert möglich ist, und
+  merkt sich den besten Versuch pro Woche. Er kann nicht nachprüfen, ob jemand schummelt.
+- Chat: Bei Fernduellen können nur die beiden Spieler des Duells schreiben (höchstens 200
+  Zeichen, eine Nachricht pro Sekunde, die letzten 200 Nachrichten bleiben gespeichert).
+  Im Online-Raum (Direktverbindung) läuft der Chat ohne Server direkt zwischen den Geräten.
+
 GRENZEN
 -------
 - Statistiken werden nach jedem Spiel hochgeladen, wenn du angemeldet bist und Internet
