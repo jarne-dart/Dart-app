@@ -410,6 +410,7 @@ input[data-du]{width:100%}
 .chhd{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}.chlist{overflow:auto;padding:0 12px;min-height:120px;max-height:36vh}
 .chm{background:var(--panel);border-radius:12px;padding:7px 10px;margin:0 40px 6px 0;word-break:break-word}.chm.me{background:var(--accent);color:#fff;margin:0 0 6px 40px}.chm small{display:block;font-size:11px;opacity:.75}.chm.empty{color:var(--muted);margin:0}
 .chq{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px}.chin{display:flex;gap:8px;padding:6px 12px 12px}.chin input{flex:1;min-width:0}.chin button{margin:0;padding:10px 16px;width:auto}
+.ssd{border:1px solid var(--rc);border-radius:14px;padding:12px;margin:10px 0;background:rgba(255,255,255,.03)}.ssd .ssh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ssd .ssh b{color:var(--rc);font-size:17px}.ssd small{display:block;color:var(--muted);margin:2px 0 6px}.ssd .ssr{font-size:13px;margin:6px 0}.ssd .primary{margin-top:8px}
 .navtoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2,#222);color:var(--text,#fff);padding:10px 16px;border-radius:20px;font-size:14px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -651,6 +652,17 @@ const mIdx=id=>Math.max(0,Math.min(11,(parseInt(String(id).slice(-2),10)||1)-1))
 const MONTH_ITEMS=[].concat(...MONTH_THEME.map(([n],m)=>{const i=String(m+1).padStart(2,'0');return [
   {id:'hat:wreath'+i,n:'Kranz '+n,rank:1,r:3,mo:m},{id:'hand:cup'+i,n:'Pokal '+n,rank:2,r:3,mo:m},{id:'extra:badge'+i,n:'Medaille '+n,rank:3,r:2,mo:m}];}));
 const EVENT_ITEMS=[{id:'hat:laurel',n:'Lorbeerkranz',rank:1,r:3},{id:'hand:trophy100',n:'Goldene 100',rank:1,r:3},{id:'extra:medal',n:'Siegermedaille',rank:3,r:2}].concat(MONTH_ITEMS);
+/* Die Tour: fünf Schwierigkeitsgrade, Belohnungen nur Coins und Kosmetik (kein Spielvorteil). Der Gegner-Average wird bewusst nie angezeigt. */
+const TS_D=[
+ {n:'Einsteiger',c:'#5fcf6a',a:40,v:.2,coins:20,r:0,t:'Hobby-Niveau. Die Gegner spielen sehr unterschiedlich: mal stark, mal schwach.'},
+ {n:'Amateur',c:'#5ec8ff',a:58,v:.2,coins:35,r:1,t:'Klubspieler mit großen Schwankungen von Match zu Match.'},
+ {n:'Liga',c:'#b07cff',a:76,v:.19,coins:55,r:2,t:'Ligaspieler. Ab und zu gelingt ihnen ein Match weit über ihrem Niveau.'},
+ {n:'Profi',c:'#ffb02e',a:96,v:.17,coins:80,r:3,t:'Profis. Ein schwacher Tag von dir reicht für eine Niederlage.'},
+ {n:'Weltklasse',c:'#ff5a6a',a:114,v:.15,coins:120,r:3,t:'Die Elite. Kaum Schwächen, aber auch hier sind Überraschungen möglich.'}];
+const TOUR_ITEMS=[].concat(...TS_D.map((d,i)=>[
+ {id:'extra:tpin'+i,n:'Tour-Anstecker '+d.n,r:d.r,td:i},
+ {id:'hat:tband'+i,n:'Tour-Stirnband '+d.n,r:Math.min(3,d.r+1),td:i},
+ {id:'hand:tcup'+i,n:'Tour-Pokal '+d.n,r:3,td:i}]));
 /* ================= Karriere: Daten ================= */
 /* Stufen: vom Hobbyspieler zu Hause bis zur Weltmeisterschaft */
 const CAR_TIERS=[
@@ -908,7 +920,7 @@ function skClaim(u){
   if(it&&!bp.unl.includes(it)){bp.unl.push(it);item=ITEM_NAME[it];}
   return {coins,n:bp.sk.n,item};
 }
-const ITEM_NAME={},ITEM_R={};BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS).forEach(x=>{ITEM_NAME[x.id]=x.n;ITEM_R[x.id]=x.r;});
+const ITEM_NAME={},ITEM_R={};BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,TOUR_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS).forEach(x=>{ITEM_NAME[x.id]=x.n;ITEM_R[x.id]=x.r;});
 const BP_MAX=60;
 const BP_WIN=[20,30,45,65,90],BP_LOSS=[5,8,12,18,25],BP_HUMAN=[25,10],BP_FIRST=100,BP_HUMAN_DAY=150,BP_H100=50;
 /* Punkte für Stufe n -> n+1: 100 bis Stufe 5, danach +20 pro Stufe */
@@ -962,7 +974,7 @@ function shopBuy(u,id){
 }
 const hexOk=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
 function normBp(b){
-  const o={pts:0,bw:[0,0,0,0,0],day:'',dp:0,unl:[],ce:0,cs:0,cl:0,mr:[],car:null,ach:[],dg:null,sk:null,rd:null};
+  const o={pts:0,bw:[0,0,0,0,0],day:'',dp:0,unl:[],ce:0,cs:0,cl:0,mr:[],car:null,ach:[],dg:null,sk:null,rd:null,ts:null};
   if(b&&typeof b==='object'){
     if(Number.isFinite(b.pts)&&b.pts>0) o.pts=Math.min(1e7,Math.round(b.pts));
     if(Array.isArray(b.bw)) o.bw=o.bw.map((_,i)=>b.bw[i]?1:0);
@@ -972,7 +984,7 @@ function normBp(b){
     ['ce','cs','cl'].forEach(k=>{if(Number.isFinite(b[k])&&b[k]>0) o[k]=Math.min(1e8,Math.round(b[k]));});
     if(Array.isArray(b.mr)) b.mr.forEach(m=>{if(typeof m==='string'&&/^\d{4}-\d\d$/.test(m)&&!o.mr.includes(m)&&o.mr.length<60) o.mr.push(m);});
   }
-  o.car=normCar(b&&b.car);
+  o.car=normCar(b&&b.car);o.ts=normTs(b&&b.ts);
   if(b&&Array.isArray(b.ach)) b.ach.forEach(id=>{if(ACH_IDS.includes(id)&&!o.ach.includes(id)) o.ach.push(id);});
   o.dg=normDg(b&&b.dg);o.sk=normSk(b&&b.sk);o.rd=normRd(b&&b.rd);
   carSync(o);
@@ -986,7 +998,7 @@ function mergeBp(a,b){
   b.unl.forEach(id=>{if(!o.unl.includes(id)) o.unl.push(id);});
   o.ce=Math.max(o.ce,b.ce);o.cs=Math.max(o.cs,b.cs);o.cl=Math.max(o.cl,b.cl);b.mr.forEach(m=>{if(!o.mr.includes(m)) o.mr.push(m);});
   if(b.day>o.day){o.day=b.day;o.dp=b.dp;}
-  o.car=mergeCar(o.car,b.car);carSync(o);
+  o.car=mergeCar(o.car,b.car);o.ts=mergeTs(o.ts,b.ts);carSync(o);
   b.ach.forEach(id=>{if(!o.ach.includes(id)) o.ach.push(id);});
   o.dg=mergeDg(o.dg,b.dg);o.sk=b.sk.last>o.sk.last||(b.sk.last===o.sk.last&&b.sk.n>o.sk.n)?b.sk:o.sk;o.rd=b.rd.day>o.rd.day||(b.rd.day===o.rd.day&&b.rd.n>o.rd.n)?b.rd:o.rd;
   bpUnlock(o);return o;
@@ -1117,13 +1129,13 @@ function botForm(g,p){
   if(p.lf==null||p.lfLeg!==(g.match?g.match.totalLegs:0)){
     p.lfLeg=g.match?g.match.totalLegs:0;
     const r=Math.random();
-    p.lf=Math.exp(gauss()*0.035+(r<0.02?(Math.random()<0.5?-0.28:0.22):0));
+    p.lf=Math.exp(gauss()*(p.bvar||0.035)+(r<0.02?(Math.random()<0.5?-0.28:0.22):0));
   }
   let corr=1;
   if(p.darts>=3){
     const target=botAvgOf(p),run=p.pts/p.darts*3;
     const w=Math.min(1,p.darts/12);   /* sanft einblenden, kein Zwangs-Aufholen am Ende */
-    corr=run>0?Math.pow(Math.max(0.6,Math.min(1.6,run/target)),0.9*w):0.8;
+    corr=run>0?Math.pow(Math.max(0.6,Math.min(1.6,run/target)),0.9*w*(p.bvar?0.4:1)):0.8;
     corr=Math.max(0.82,Math.min(1.15,corr));
   }
   return corr*p.lf*BOT_CAL;
@@ -1189,6 +1201,7 @@ function newGame(cfg){
     const p={name:'',uid:u?u.id:null,bot:sl.bot||0,darts:0,f:{},vis:[]};
     if(sl.ghost&&sl.ghost.v){p.ghost=1;p.gd=[].concat(...sl.ghost.v);p.gi=0;}
     if(sl.bot&&sl.bavg>0) p.bavg=sl.bavg;
+    if(sl.bot&&sl.bvar>0) p.bvar=sl.bvar;
     p.sk=sl.remote?normSkin(sl.rsk):sl.bot?(sl.bskin?normSkin(sl.bskin):botSkin(sl.bot)):u?u.skin:normSkin(null);
     if(sl.remote) p.bot=0;
     p.name=sl.remote?(sl.rname||'Online '+(i+1)):sl.bot?(sl.bname||botLabel(sl)):u?u.name:((sl.guest||'').trim()||('Gast '+(i+1)));
@@ -1339,7 +1352,7 @@ function commitStats(){
       notes.push(...dgBump(u,'g',1));if(win) notes.push(...dgBump(u,'w',1));
       const tons=(p.n100||0)+(p.n140||0)+(p.n180||0);if(tons) notes.push(...dgBump(u,'t',tons));
     }
-    if(G.career&&i===0) notes.push(...dgBump(u,'tr',1));
+    if((G.career||G.ssn)&&i===0) notes.push(...dgBump(u,'tr',1));
     if((G.tour||G.duel)&&!p.bot) notes.push(...dgBump(u,'fr',1));
     if(G.ghostGame&&i===0){u.st.tr.gp++;if(win){u.st.tr.gw++;}}
     {const rn=ratUpdate(u,G,i,win);if(rn) notes.push(rn);}
@@ -1352,6 +1365,7 @@ function commitStats(){
   });
   delete G.rt0;
   careerRecord();
+  ssnRecord();
   tourRecord();
   duelGameOver();
   saveStore();
@@ -3075,7 +3089,7 @@ function figParts(k,bust,lod){
   /* Schmuck am Körper (glatte Rohre statt Kugelketten) */
   if(k.extra==='scarf'){torus([0,2.17,0],.18,.075,'#c0272d',{ez:.8});tube([.09,2.1,.2],[.1,1.7,.25],.07,.065,'#c0272d',{cap:'round'});}
   if(k.extra==='chain'){const ps=[];for(let a=-5;a<=5;a++){const g=a*.17;ps.push([Math.sin(g)*.27,2.08-.15*Math.cos(g),Math.cos(g)*.22+.02]);}path(ps,.028,GOLD);ell([0,1.82,.28],[.055,.055,.03],GOLD);}
-  if(/^badge\d\d$/.test(k.extra)){const mc=MONTH_THEME[mIdx(k.extra)][1];
+  if(/^badge\d\d$/.test(k.extra)||/^tpin\d$/.test(k.extra)){const mc=/^tpin/.test(k.extra)?TS_D[+k.extra.slice(4)].c:MONTH_THEME[mIdx(k.extra)][1];
     [-1,1].forEach(sd=>tube([sd*.1,2.1,.22],[0,1.9,.27],.024,.024,mc,{cap:'round'}));
     tube([0,1.8,.27],[0,1.8,.3],.085,.085,GOLD,{cap:'flat'});tube([0,1.8,.3],[0,1.8,.325],.052,.052,mc,{cap:'flat'});}
   if(k.extra==='medal'||k.extra==='medal_silver'){const mc=k.extra==='medal'?GOLD:'#c4cbd4',mc2=k.extra==='medal'?'#f3d36b':'#e9edf2';
@@ -3136,6 +3150,7 @@ function figParts(k,bust,lod){
   const ring=(y,rad,r,c)=>torus([0,y,0],rad,r,c,{bias:HB2});
   const Cyl=(y,r,h,c)=>tube([0,y-h/2,0],[0,y+h/2,0],r,r,c,{cap:'flat',bias:HB2});
   const peak=c=>ell([0,HC[1]+.28,.64],[.3,.045,.32],c,{bias:HB2});
+  if(/^tband\d$/.test(k.hat)){const mc=TS_D[+k.hat.slice(5)].c;torus([0,HC[1]+.1,0],.52,.05,mc,{bias:HB2});torus([0,HC[1]+.1,0],.525,.018,GOLD,{bias:HB2+.01});}
   if(/^wreath\d\d$/.test(k.hat)){const mc=MONTH_THEME[mIdx(k.hat)][1];torus([0,HC[1]+.18,0],.53,.07,mc,{bias:HB2});torus([0,HC[1]+.2,0],.54,.035,GOLD,{bias:HB2+.01});}
   switch(k.hat){
     case 'cap':dome('#d33b3b',1.09,.3);peak('#a82727');break;
@@ -3189,7 +3204,7 @@ function figParts(k,bust,lod){
   /* Gegenstand in der Hand (alles aus glatten Netzen) */
   const hx=handAt[0],hy=handAt[1],hz=handAt[2],hb={bias:.06};
   const B=(o)=>Object.assign({},hb,o||{});
-  if(/^cup\d\d$/.test(k.hand)){const mc=MONTH_THEME[mIdx(k.hand)][1];
+  if(/^cup\d\d$/.test(k.hand)||/^tcup\d$/.test(k.hand)){const mc=/^tcup/.test(k.hand)?TS_D[+k.hand.slice(4)].c:MONTH_THEME[mIdx(k.hand)][1];
     lathe([hx,hy,hz],[[0,0],[.12,0],[.12,.06],[.08,.09],[.03,.12],[.03,.3],[.08,.34],[.16,.5],[.17,.66],[.1,.7],[0,.7]],mc,{sub:3,n:24,bias:.06});
     [-1,1].forEach(sd=>path([[sd*.15,hy+.6,hz],[sd*.26,hy+.58,hz],[sd*.24,hy+.45,hz],[sd*.15,hy+.43,hz]].map(p=>[hx+p[0],p[1],p[2]]),.022,mc,{sub:4,bias:.06}));
     ell([hx,hy+.5,hz+.17],[.045,.045,.02],GOLD,B({n:12}));}
@@ -3381,7 +3396,7 @@ function renderChar(){
   let body='';
   if(tab==='char'){
     const sw=(arr,key)=>arr.map(c=>`<button class="swatch ${u.skin[key]===c?'on':''}" style="background:${c}" data-act="skin-col" data-v="${key}:${c}" aria-label="Farbe ${c}"></button>`).join('')+`<label class="swatch pick" title="Eigene Farbe"><input type="color" data-skin="${key}" value="${u.skin[key]}">+</label>`;
-    const all=BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS);
+    const all=BASE_ITEMS.concat(BP_ITEMS,EVENT_ITEMS,TOUR_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS);
     const tot=BP_ITEMS.concat(EVENT_ITEMS,SHOP_ITEMS,CAREER_ITEMS,ACH_ITEMS),have=tot.filter(x=>itemOwned(u.bp,x.id)).length;
     body=`<h2>Haarfarbe</h2><div class="swrow">${sw(HAIR_COLS,'hc')}</div>
       <h2>Hautfarbe</h2><div class="swrow">${sw(SKIN_COLS,'sc')}</div>
@@ -3423,8 +3438,241 @@ function bpScrollFix(){
 }
 
 /* ================= Untere Leiste (Tabs) ================= */
-const TAB_SCREENS=['home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
-const TAB_OF=s=>({home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
+
+/* ================= Die Tour (Saison-Modus) ================= */
+const TS_EV=[
+ {n:'Frühjahrs-Open',m:'501',d:1,b:3},{n:'Stadtmeisterschaft',m:'301',d:1,b:3},{n:'Kneipen-Cup',m:'501',d:0,b:3},{n:'Masters',m:'501',d:1,b:5},
+ {n:'Sommer-Classic',m:'701',d:1,b:3},{n:'Euro Open',m:'501',d:1,b:3},{n:'Grand Prix',m:'501',d:1,b:5},{n:'Grand Slam',m:'501',d:1,b:5}];
+const TS_FIN={n:'Tour-Finale',m:'501',d:1,b:5};
+const TS_PTS=[10,30,60,100];          /* Tour-Punkte nach gewonnenen Runden */
+const TS_COINF=[.1,.3,.6,1];          /* Coin-Anteil nach gewonnenen Runden */
+const TS_RANKF=[5,4,3,2.5,2,1.5,1,.5]; /* Saisonbonus nach Platz in der Rangliste */
+const TS_REPEAT=.15;                  /* Nach dem ersten Abschluss einer Stufe nur noch so viel Coins */
+function normTs(t){
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||0));
+  const o={d:TS_D.map(()=>({n:0,b:0,t:0})),run:null};
+  if(!t||typeof t!=='object') return o;
+  if(Array.isArray(t.d)) o.d.forEach((e,i)=>{const x=t.d[i];if(x&&typeof x==='object'){e.n=cl(x.n,0,999);e.b=cl(x.b,0,8);e.t=cl(x.t,0,999);}});
+  const r=t.run;
+  if(r&&typeof r==='object'&&Number.isInteger(r.d)&&r.d>=0&&r.d<TS_D.length&&Array.isArray(r.ev)){
+    const ev=r.ev.slice(0,8).map(v=>cl(v,-1,3)),run={d:r.d,s:cl(r.s,0,99999),ev,r:cl(r.r,0,2),f:null};
+    if(r.f&&typeof r.f==='object'&&ev.length>=8) run.f={r:cl(r.f.r,0,1),out:r.f.out?1:0};
+    o.run=run;
+  }
+  return o;
+}
+const tsProg=r=>r?r.ev.length*4+r.r+(r.f?20+r.f.r*2:0):-1;
+function mergeTs(a,b){
+  const o=normTs(a);b=normTs(b);
+  o.d.forEach((e,i)=>{const y=b.d[i];e.n=Math.max(e.n,y.n);e.t=Math.max(e.t,y.t);e.b=e.b&&y.b?Math.min(e.b,y.b):e.b||y.b;});
+  if(tsProg(b.run)>tsProg(o.run)) o.run=b.run;
+  return o;
+}
+const tsOf=u=>{u.bp=normBp(u.bp);return u.bp.ts;};
+const gz=r=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(6.2831853*r());
+/* Sieben feste Gegner pro Saison, die immer wieder auftauchen */
+function tsRivals(run){
+  const D=TS_D[run.d],rnd=seeded('tsr'+run.s+'/'+run.d),pick=a=>a[Math.floor(rnd()*a.length)],used=new Set(),out=[];
+  for(let i=0;i<7;i++){
+    let nm;do{nm=pick(CAR_FIRST)+' '+pick(CAR_LAST);}while(used.has(nm));used.add(nm);
+    const avg=Math.max(25,Math.min(125,Math.round(D.a*(0.78+rnd()*0.44)*10)/10));
+    out.push({id:'r'+i,name:nm,avg,sk:{hair:pick(['short','long','spiky','bun','mohawk','afro','side','curly','pony','twin','bald']),hc:pick(HAIR_COLS),sc:pick(SKIN_COLS),shirt:pick(CAR_SHIRTS),hat:'none',glasses:rnd()<.2?pick(['round','shades']):'none',extra:'none',hand:'dart'}});
+  }
+  return out;
+}
+/* Tagesform eines Gegners in einem Match: stark schwankend, selten ein Ausreißer */
+function tsFormAvg(run,e,r,rv,fin){
+  const rnd=seeded('tsf'+run.s+'/'+(fin?'F':e)+'/'+r+'/'+rv.id);
+  let a=rv.avg*Math.exp(gz(rnd)*TS_D[run.d].v*.5);const x=rnd();
+  if(x<.06) a*=.72; else if(x>.95) a*=1.18;
+  return Math.max(20,Math.min(130,Math.round(a*10)/10));
+}
+/* Turnierbaum: ids im Baum, youWins = so viele Runden hat der Spieler gewonnen. Gibt Gegner des Spielers je Runde und die gewonnenen Runden aller. */
+function tsBracket(run,key,ids,youWins,rv){
+  const rn=Math.log2(ids.length),won={},opp=[];
+  ids.forEach(i=>won[i]=0);
+  let cur=ids.slice();
+  for(let r=0;r<rn;r++){
+    const next=[];
+    for(let i=0;i<cur.length;i+=2){
+      const a=cur[i],b=cur[i+1];let w;
+      if(a==='you'||b==='you'){opp[r]=a==='you'?b:a;w=r<youWins?'you':opp[r];}
+      else{
+        const q=seeded('tsm'+run.s+'/'+key+'/'+r+'/'+i),ra=rv[a].avg*Math.exp(gz(q)*.1),rb=rv[b].avg*Math.exp(gz(q)*.1),pa=Math.pow(ra,3),pb=Math.pow(rb,3);
+        w=q()<pa/(pa+pb)?a:b;
+      }
+      won[w]++;next.push(w);
+    }
+    cur=next;
+  }
+  return {opp,won};
+}
+function tsOrder(run,e){
+  const ids=['you'].concat([0,1,2,3,4,5,6].map(i=>'r'+i)),rnd=seeded('tso'+run.s+'/'+e);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  return ids;
+}
+const tsRvMap=run=>{const m={};tsRivals(run).forEach(r=>m[r.id]=r);return m;};
+/* Rangliste nach den abgeschlossenen Events */
+function tsStand(run){
+  const rv=tsRvMap(run),pts={you:0};Object.keys(rv).forEach(k=>pts[k]=0);
+  run.ev.forEach((w,e)=>{
+    const br=tsBracket(run,e,tsOrder(run,e),Math.max(0,w),rv);
+    Object.keys(pts).forEach(k=>{if(k==='you') pts[k]+=w<0?0:TS_PTS[w];else pts[k]+=TS_PTS[br.won[k]];});
+  });
+  const rows=Object.keys(pts).map((id,i)=>({id,i,pts:pts[id],name:id==='you'?'Du':rv[id].name,you:id==='you'}));
+  rows.sort((a,b)=>b.pts-a.pts||a.i-b.i);
+  rows.forEach((r,i)=>r.rank=i+1);
+  return rows;
+}
+/* Das nächste Match der Saison */
+function tsCurrent(run){
+  const rv=tsRvMap(run);
+  if(run.f){
+    const st=tsStand(run),top=st.slice(0,4).map(x=>x.id),ids=[top[0],top[3],top[1],top[2]];
+    const br=tsBracket(run,'F',ids,run.f.r,rv),oid=br.opp[run.f.r];
+    return {fin:true,R:2,ev:TS_FIN,e:8,r:run.f.r,opp:rv[oid],avg:tsFormAvg(run,8,run.f.r,rv[oid],true)};
+  }
+  const e=run.ev.length,br=tsBracket(run,e,tsOrder(run,e),run.r,rv),oid=br.opp[run.r];
+  return {fin:false,R:3,ev:TS_EV[e],e,r:run.r,opp:rv[oid],avg:tsFormAvg(run,e,run.r,rv[oid],false)};
+}
+const tsRoundName=(R,r)=>R===2?(r===0?'Halbfinale':'Finale'):(['Viertelfinale','Halbfinale','Finale'][r]);
+function tsCfg(cur){
+  const ev=cur.ev,late=cur.r===cur.R-1;
+  return {mode:ev.m,doubleOut:!!ev.d,legsBo:Math.min(9,ev.b+(late?2:0)),setsBo:0};
+}
+function ssnStart(d){
+  const u=charUser();if(!u||!(d>=0&&d<TS_D.length)) return;
+  const ts=tsOf(u);
+  ts.run={d,s:Math.floor(Math.random()*99991),ev:[],r:0,f:null};
+  ui.ssnRes=null;ui.ssnAbort=false;
+  u.bp=normBp(u.bp);saveStore();cloudPushSoon();
+}
+function ssnAbort(){
+  const u=charUser();if(!u) return;
+  tsOf(u).run=null;ui.ssnAbort=false;ui.ssnRes=null;u.bp=normBp(u.bp);saveStore();cloudPushSoon();
+}
+function ssnPlay(){
+  const u=charUser();if(!u) return;
+  const run=tsOf(u).run;if(!run) return;
+  const cur=tsCurrent(run),mc=tsCfg(cur),lvl=botLevelOf(cur.avg);
+  const cfg=Object.assign({},ui.cfg,{mode:mc.mode,players:2,doubleOut:mc.doubleOut,doubleIn:false,skip:false,easy:false,bull:false,legsBo:mc.legsBo,setsBo:0,starter:(cur.e+cur.r)%2,online:false,
+    slots:[{uid:u.id,bot:0},{bot:lvl,bavg:cur.avg,bvar:.075,bname:cur.opp.name,bskin:cur.opp.sk}]});
+  unlockSpeech();ui.ssnRes=null;
+  newGame(cfg);
+  G.ssn={uid:u.id,e:cur.e,r:cur.r,fin:cur.fin,opp:cur.opp.name,done:false};
+  ui.screen='game';
+}
+const ssnItemNames=(bp,un0)=>TOUR_ITEMS.filter(x=>bp.unl.includes(x.id)&&!un0.includes(x.id)).map(x=>x.n);
+function ssnGrant(bp,id){if(!bp.unl.includes(id)) bp.unl.push(id);}
+const ssnMult=(ts,d)=>ts.d[d].n>=1?TS_REPEAT:1;
+/* Ein Event ist beendet (won = gewonnene Runden, -1 = ausgelassen) */
+function ssnEventDone(u,run,won){
+  const bp=u.bp,ts=bp.ts,D=TS_D[run.d],out={coins:0,items:[],season:null};
+  if(won>=0){
+    const mult=ssnMult(ts,run.d),c=Math.round(D.coins*TS_COINF[won]*mult/5)*5;
+    bp.ce+=c;out.coins=c;
+    if(won>=3&&mult===1) ssnGrant(bp,'extra:tpin'+run.d);
+  }
+  run.ev.push(won);run.r=0;
+  if(run.ev.length>=8){
+    const me=tsStand(run).find(x=>x.you);
+    if(me.rank<=4) run.f={r:0,out:0};
+    else out.season=ssnFinish(u,run,me.rank,false);
+  }
+  return out;
+}
+function ssnFinish(u,run,rank,champ){
+  const bp=u.bp,ts=bp.ts,D=TS_D[run.d],e=ts.d[run.d],mult=ssnMult(ts,run.d);
+  let c=Math.round(D.coins*TS_RANKF[rank-1]*mult/5)*5;
+  if(champ) c+=Math.round(D.coins*2*mult/5)*5;
+  bp.ce+=c;
+  if(mult===1){if(rank<=3) ssnGrant(bp,'hat:tband'+run.d);if(champ) ssnGrant(bp,'hand:tcup'+run.d);}
+  e.n++;e.b=e.b?Math.min(e.b,rank):rank;if(champ) e.t++;
+  ts.run=null;
+  return {d:run.d,rank,champ,coins:c,mult:mult<1};
+}
+function ssnSkip(){
+  const u=charUser();if(!u) return;
+  const ts=tsOf(u),run=ts.run;if(!run||run.f||run.r>0) return;
+  const un0=u.bp.unl.slice(),c0=coinsOf(u.bp),ev=TS_EV[run.ev.length];
+  const o=ssnEventDone(u,run,-1);
+  ui.ssnRes={skip:true,evName:ev.n,coins:0,items:[],season:o.season,items2:ssnItemNames(u.bp,un0),cc:coinsOf(u.bp)-c0};
+  u.bp=normBp(u.bp);saveStore();cloudPushSoon();
+}
+/* Ergebnis eines Tour-Matches verbuchen (einmal pro Spiel) */
+function ssnRecord(){
+  const gs=G&&G.ssn;if(!gs||gs.done) return;
+  const u=findUser(gs.uid);if(!u) return;
+  gs.done=true;
+  const win=G.winner===0,ts=tsOf(u),run=ts.run;if(!run) return;
+  const bp=u.bp,un0=bp.unl.slice(),c0=coinsOf(bp),res={win,opp:gs.opp,fin:gs.fin,evName:gs.fin?TS_FIN.n:TS_EV[gs.e].n,round:tsRoundName(gs.fin?2:3,gs.r),evDone:false,season:null,evCoins:0};
+  if(gs.fin){
+    if(win) run.f.r++; else run.f.out=1;
+    if(!win||run.f.r>=2){
+      const me=tsStand(run).find(x=>x.you),champ=run.f.r>=2;
+      const rank=champ?1:run.f.out&&run.f.r===1?2:Math.max(3,me.rank);
+      res.season=ssnFinish(u,run,rank,champ);res.evDone=true;
+    }
+  } else {
+    if(win) run.r++;
+    if(!win||run.r>=3){
+      const won=run.r,o=ssnEventDone(u,run,won);
+      res.evDone=true;res.won=won;res.evCoins=o.coins;res.season=o.season;
+    }
+  }
+  res.items=ssnItemNames(bp,un0);res.cc=coinsOf(bp)-c0;
+  u.bp=normBp(u.bp);
+  ui.ssnRes=res;
+}
+function renderSsn(){
+  const u=charUser();
+  if(!u){root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}<div class="rules">Lege zuerst einen Spieler an, damit Fortschritt und Belohnungen gespeichert werden.</div></div>`;return;}
+  const ts=tsOf(u),run=ts.run,R=ui.ssnRes;
+  const itemChips=d=>TOUR_ITEMS.filter(x=>x.td===d).map(x=>`<span class="crew" style="--rc:${RAR[x.r][1]}">${itemOwned(u.bp,x.id)?'✔ ':''}${esc(x.n)}</span>`).join('');
+  let resHtml='';
+  if(R){
+    if(R.season) {
+      const S=R.season;
+      resHtml=`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`;
+    }
+    const parts=[];
+    if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ausgelassen</b><div>Keine Punkte für dich.</div></div>`);
+    else {
+      parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von 3 Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
+    }
+    const its=(R.items||[]).concat(R.items2||[]);
+    if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
+    resHtml=parts.join('')+resHtml+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
+  }
+  let body='';
+  if(!run){
+    body=`<div class="rules">Eine Saison hat 8 Events mit je 3 Runden im K.-o.-System. Die Gegner sind sieben feste Rivalen, die du immer wieder triffst. Nach jedem Event gibt es Tour-Punkte. Die besten vier der Rangliste spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
+    TS_D.map((D,i)=>{
+      const e=ts.d[i],rep=e.n>=1,max=Math.round(D.coins*(8+TS_RANKF[0]+2))*1;
+      return `<div class="ssd" style="--rc:${D.c}"><div class="ssh"><b>${esc(D.n)}</b><span style="color:${D.c}">${'★'.repeat(i+1)}${'☆'.repeat(4-i)}</span></div><small>${esc(D.t)}</small>
+      <div class="ssr">${rep?`✔ ${e.n}× abgeschlossen${e.t?' · '+e.t+'× Tour-Sieger':''} · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Erster Abschluss: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile`}</div>
+      <div>${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
+    }).join('');
+  } else {
+    const D=TS_D[run.d],st=tsStand(run),done=run.ev.length;
+    const cur=tsCurrent(run),mc=tsCfg(cur);
+    const rows=st.map(x=>`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=4&&done>=1?' · Finale-Platz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`).join('');
+    const fmtL=`${mc.mode} · ${mc.doubleOut?'Double-Out':'Straight-Out'} · Best of ${mc.legsBo}`;
+    let panel;
+    if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
+    else panel=`<div class="rules"><b>${esc(cur.ev.n)}</b>${cur.fin?'':` · Event ${cur.e+1} von 8`}<br>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${fmtL}</div>
+      <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':'Event starten'):'Nächste Runde spielen'}</button>
+      ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}
+      <button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-abort">Saison abbrechen</button>`;
+    body=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'}</div>
+      ${panel}<h2 style="margin-top:16px">Rangliste</h2><div class="glist">${rows}</div>`;
+  }
+  root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
+}
+
+const TAB_SCREENS=['ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
+const TAB_OF=s=>({ssn:'modes',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
 const TAB_ICON={
   home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   modes:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
@@ -3761,6 +4009,7 @@ function renderModes(){
   const row=k=>`<button class="mrow ${ui.cfg.mode===k?'on':''}" data-act="pick-mode" data-v="${k}"><span class="mn">${MODE_INFO[k][0]}</span><span class="md">${MODE_INFO[k][1]}</span><span class="mc">›</span></button>`;
   root.innerHTML=`<div class="wrap">${hdr('Spielmodus','')}
     <h2>Klassisch</h2>${['301','501','701'].map(row).join('')}
+    <h2>Saison</h2><button class="mrow" data-act="go-ssn"><span class="mn">Die Tour</span><span class="md">Eine Saison mit 8 Events, Rangliste und Finale. Fünf Schwierigkeitsgrade</span><span class="mc">›</span></button>
     <h2>Punktejagd</h2>${['high'].map(row).join('')}
     <h2>Training</h2>${['121','clock'].map(row).join('')}
     <button class="mrow" data-act="go-dbl"><span class="mn">Doppel-Training</span><span class="md">Finish-Doppel üben, mit Trefferquote pro Feld</span><span class="mc">›</span></button>
@@ -4296,7 +4545,7 @@ function renderGame(){
     modal=`<div class="modal"><div class="card"><h2>${w?'🏆 '+esc(w.name)+' gewinnt!':(c.mode==='high'?'Unentschieden':'Spiel beendet – kein Finish geschafft')}</h2>${result}
       <table><tr>${th}</tr>${g.players.map(q=>`<tr>${tr(q)}</tr>`).join('')}</table>
       ${life?`<p class="life">${life}</p>`:''}${gainLines(g)}
-      <div class="row">${(w&&w.bot)||!canUndo()?'':`<button class="ghost" data-act="undo">Wurf korrigieren</button>`}${g.career?'<button class="next" data-act="car-after">Weiter in der Karriere</button>':g.tour?'<button class="next" data-act="tour-after">Weiter im Turnier</button>':g.duel?'<button class="next" data-act="duel-after">Zu den Fernduellen</button>':g.ghostGame?'<button class="next" data-act="ghost-again">Nochmal gegen den Geist</button>':NET.role==='guest'?'<div class="note" style="align-self:center">Revanche startet der Host</div>':'<button class="next" data-act="rematch">Revanche</button>'}</div>
+      <div class="row">${(w&&w.bot)||!canUndo()?'':`<button class="ghost" data-act="undo">Wurf korrigieren</button>`}${g.career?'<button class="next" data-act="car-after">Weiter in der Karriere</button>':g.ssn?'<button class="next" data-act="ssn-after">Weiter in der Tour</button>':g.tour?'<button class="next" data-act="tour-after">Weiter im Turnier</button>':g.duel?'<button class="next" data-act="duel-after">Zu den Fernduellen</button>':g.ghostGame?'<button class="next" data-act="ghost-again">Nochmal gegen den Geist</button>':NET.role==='guest'?'<div class="note" style="align-self:center">Revanche startet der Host</div>':'<button class="next" data-act="rematch">Revanche</button>'}</div>
       <div class="row" style="margin-top:8px"><button class="ghost" data-act="fv-game">Feldstatistik</button>${isStd(c.mode)?'<button class="ghost" data-act="rp-last">Wiederholung</button>':''}<button class="ghost" data-act="menu-yes">Zum Menü</button></div></div></div>`;
   } else if(ui.hv&&histOk(g)){
     modal=histModal(g);
@@ -5333,7 +5582,7 @@ if(navOk()) window.addEventListener('popstate',()=>{
 
 function render(){
   navTrack();
-  ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin}[ui.screen]||renderGame)();
+  ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin}[ui.screen]||renderGame)();
   try{if(document.documentElement&&document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme',themeOf(ui.cfg.theme));}catch(e){}
   netSync();
   if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('gamemode',ui.screen==='game');
@@ -5479,6 +5728,15 @@ root.addEventListener('click',e=>{
   else if(a==='car-play'){carPlay();}
   else if(a==='car-quit'){const u=charUser();if(u){const car=carOf(u);car.run=null;u.bp=normBp(u.bp);saveStore();cloudPushSoon();}}
   else if(a==='car-after'){carAfter();}
+  else if(a==='go-ssn'){ui.screen='ssn';ui.ssnRes=null;ui.ssnAbort=false;}
+  else if(a==='ssn-start'){ssnStart(+v);}
+  else if(a==='ssn-play'){ssnPlay();}
+  else if(a==='ssn-skip'){ssnSkip();}
+  else if(a==='ssn-abort'){ui.ssnAbort=true;}
+  else if(a==='ssn-abort-no'){ui.ssnAbort=false;}
+  else if(a==='ssn-abort-yes'){ssnAbort();}
+  else if(a==='ssn-close'){ui.ssnRes=null;}
+  else if(a==='ssn-after'){ui.askMenu=false;ui.fv=null;speakCancel();micStop();camStop();netClose();G=null;HIST=[];committed=null;ui.screen='ssn';}
   else if(a==='go-char'){ui.screen='char';}
   else if(a==='go-me'){ui.screen='me';}
   else if(a==='tab'){ui.screen=v==='players'?'profiles':v;if(v==='career') ui.carRes=null;ui.editUser=null;ui.fv=null;if(v==='h100') h100Load();if(v==='players'){PROF.open=null;PROF.err='';if(cloudOn()&&PROF.list===null) profLoadList();}}

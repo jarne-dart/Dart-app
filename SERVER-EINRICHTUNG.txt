@@ -154,6 +154,11 @@ NEU IN VERSION 20
 - Die Monatsbelohnungen wechseln jeden Monat (eigene Teile und Coin-Menge pro Monat).
 - Alles andere (Highscore-Modus, Checkout-Wege, Bots, Zurück-Taste) läuft ohne Server.
 
+NEU IN VERSION 21
+-----------------
+- "Die Tour" (Spielmodus -> Saison): braucht keinen Server. Der Fortschritt liegt im Profil
+  und wird bei angemeldeten Spielern wie der Charakter mit dem Konto abgeglichen.
+
 GRENZEN
 -------
 - Statistiken werden nach jedem Spiel hochgeladen, wenn du angemeldet bist und Internet
