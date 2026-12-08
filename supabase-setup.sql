@@ -284,13 +284,14 @@ create or replace function public.dart100_final(p_day date) returns timestamptz
 language sql immutable as $$ select public.dart100_closes(p_day) + interval '1 hour' $$;
 
 -- Spielart des Tages: Finish-Folge, Score-Jagd, Doppel-Training im Wechsel
--- Jeder Block aus 13 Tagen enthält alle 13 Spielarten genau einmal, in jedem Block neu gemischt.
+-- Jeder Block aus 19 Tagen enthält alle 19 Spielarten genau einmal, in jedem Block neu gemischt.
 create or replace function public.dart100_kind(p_day date) returns text
 language sql immutable as $$
   select k from unnest(array['finish','score','doubles','finish_low','finish_high','finish_odd','finish_two',
-                             'doubles_low','doubles_high','doubles_one','bull','score_seg','score_bull']) k
-   order by md5(((p_day - date '2025-01-01') / 13)::text || ':' || k)
-   offset ((p_day - date '2025-01-01') % 13) limit 1 $$;
+                             'doubles_low','doubles_high','doubles_one','bull','score_seg','score_bull',
+                             'finish_hard','finish_mid','finish_bull','clock','triples','score_ton']) k
+   order by md5(((p_day - date '2025-01-01') / 19)::text || ':' || k)
+   offset ((p_day - date '2025-01-01') % 19) limit 1 $$;
 
 -- Aufgaben des Tages (für alle gleich, aus dem Datum abgeleitet)
 create or replace function public.dart100_targets(p_day date) returns jsonb
@@ -320,6 +321,18 @@ begin
                else x between 41 and 110 and public.dart100_min_darts(x) = 2 end
          and public.dart100_min_darts(x) <= 3
        order by md5(p_day::text || ':' || k || ':' || x) limit 10) t;
+  elsif k in ('finish_hard','finish_mid','finish_bull') then
+    select coalesce(jsonb_agg(x order by x), '[]'::jsonb) into out from (
+      select x from generate_series(2,170) x
+       where case k
+               when 'finish_hard' then x between 56 and 140 and public.dart100_min_darts(x) = 3
+               when 'finish_mid'  then x between 61 and 100
+               else x between 51 and 110 and (x - 50) = any(array[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,24,26,28,30,32,34,36,38,40,42,45,48,51,54,57,60]) end
+         and public.dart100_min_darts(x) <= 3
+       order by md5(p_day::text || ':' || k || ':' || x) limit 10) t;
+  elsif k in ('clock','triples') then
+    select coalesce(jsonb_agg(n order by h), '[]'::jsonb) into out from (
+      select n, md5(p_day::text || ':' || k || ':' || n) as h from generate_series(1,20) n order by md5(p_day::text || ':' || k || ':' || n) limit 10) t;
   elsif k = 'doubles_low' then
     select jsonb_agg(d order by md5(p_day::text || ':' || d)) into out from generate_series(2,20,2) d;
   elsif k = 'doubles_high' then
@@ -469,21 +482,22 @@ begin
   if jsonb_typeof(p_result) <> 'array' or jsonb_array_length(p_result) <> 10 then return jsonb_build_object('error','bad_result'); end if;
   for i in 0..9 loop
     e := p_result -> i;
-    if v_run.kind in ('score','score_seg','score_bull') then
+    if v_run.kind in ('score','score_seg','score_bull','score_ton') then
       if jsonb_typeof(e) <> 'number' then return jsonb_build_object('error','bad_result'); end if;
       t := (e #>> '{}')::numeric::int;
       if (e #>> '{}')::numeric <> t or not public.dart100_score_ok(t) then return jsonb_build_object('error','bad_result'); end if;
       if v_run.kind = 'score_seg' and (t % (v_run.targets ->> 0)::int <> 0 or t > 9 * (v_run.targets ->> 0)::int) then
         return jsonb_build_object('error','bad_result'); end if;
       if v_run.kind = 'score_bull' and (t % 25 <> 0 or t > 150) then return jsonb_build_object('error','bad_result'); end if;
-      v_score := v_score + t; v_darts := v_darts + 3;
+      if v_run.kind = 'score_ton' then v_score := v_score + (case when t >= 100 then 1 else 0 end); else v_score := v_score + t; end if;
+      v_darts := v_darts + 3;
     else
       if jsonb_typeof(e) <> 'object' or jsonb_typeof(e->'h') <> 'boolean' or jsonb_typeof(e->'d') <> 'number' then
         return jsonb_build_object('error','bad_result'); end if;
       d := (e->>'d')::numeric::int; t := (v_run.targets ->> i)::int;
       if d < 1 or d > 3 then return jsonb_build_object('error','bad_result'); end if;
       if (e->>'h')::boolean then
-        if d < public.dart100_min_darts(t) then return jsonb_build_object('error','bad_result'); end if;
+        if v_run.kind not in ('clock','triples') and d < public.dart100_min_darts(t) then return jsonb_build_object('error','bad_result'); end if;
         v_score := v_score + 1;
       elsif d <> 3 then return jsonb_build_object('error','bad_result');
       end if;

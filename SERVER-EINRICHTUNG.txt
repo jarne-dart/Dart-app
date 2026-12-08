@@ -146,6 +146,14 @@ Das Skript darf beliebig oft laufen, bestehende Konten und Daten bleiben unverä
   Zeichen, eine Nachricht pro Sekunde, die letzten 200 Nachrichten bleiben gespeichert).
   Im Online-Raum (Direktverbindung) läuft der Chat ohne Server direkt zwischen den Geräten.
 
+NEU IN VERSION 20
+-----------------
+- "The 100" hat 19 statt 13 Aufgabenarten (neu: schwere und mittlere Finishes, Bull-Finish,
+  Around the Clock, Triple-Jagd, 100+ Aufnahmen). Damit sie online funktionieren, muss
+  supabase-setup.sql einmal erneut im SQL Editor ausgeführt werden (ändert keine Daten).
+- Die Monatsbelohnungen wechseln jeden Monat (eigene Teile und Coin-Menge pro Monat).
+- Alles andere (Highscore-Modus, Checkout-Wege, Bots, Zurück-Taste) läuft ohne Server.
+
 GRENZEN
 -------
 - Statistiken werden nach jedem Spiel hochgeladen, wenn du angemeldet bist und Internet
