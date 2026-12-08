@@ -305,7 +305,7 @@ canvas.fig{touch-action:none;cursor:grab;max-width:100%}
 .tabs .wrap{padding-bottom:96px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabin{max-width:560px;margin:0 auto;display:flex;align-items:flex-end}
-.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;background:none;border:0;color:var(--muted);font-size:11px;font-weight:600}
+.tb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 1px 7px;background:none;border:0;color:var(--muted);font-size:10px;font-weight:600}
 .tb.on{color:var(--accent)}
 .tb.mid i{font-style:normal;font-weight:800;font-size:15px;width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;margin-top:-20px;box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 4px var(--panel)}
 .tb.mid span{color:var(--muted)}.tb.mid.on span{color:var(--accent)}
@@ -3440,28 +3440,40 @@ function bpScrollFix(){
 /* ================= Untere Leiste (Tabs) ================= */
 
 /* ================= Die Tour (Saison-Modus) ================= */
+/* 32 Teilnehmer. Wer in der Rangliste weit unten steht, darf nicht überall mitspielen: Große Events (32), Elite-Events (16) und Spitzen-Events (8).
+   Bei einigen Elite-Events gibt es ein Ersatzturnier für die Plätze direkt dahinter, mit deutlich weniger Punkten und Coins. */
 const TS_EV=[
- {n:'Frühjahrs-Open',m:'501',d:1,b:3},{n:'Stadtmeisterschaft',m:'301',d:1,b:3},{n:'Kneipen-Cup',m:'501',d:0,b:3},{n:'Masters',m:'501',d:1,b:5},
- {n:'Sommer-Classic',m:'701',d:1,b:3},{n:'Euro Open',m:'501',d:1,b:3},{n:'Grand Prix',m:'501',d:1,b:5},{n:'Grand Slam',m:'501',d:1,b:5}];
-const TS_FIN={n:'Tour-Finale',m:'501',d:1,b:5};
-const TS_PTS=[10,30,60,100];          /* Tour-Punkte nach gewonnenen Runden */
-const TS_COINF=[.1,.3,.6,1];          /* Coin-Anteil nach gewonnenen Runden */
-const TS_RANKF=[5,4,3,2.5,2,1.5,1,.5]; /* Saisonbonus nach Platz in der Rangliste */
-const TS_REPEAT=.15;                  /* Nach dem ersten Abschluss einer Stufe nur noch so viel Coins */
+ {n:'Frühjahrs-Open',m:'501',d:1,b:3,f:32,p:100},
+ {n:'Stadtmeisterschaft',m:'301',d:1,b:3,f:32,p:100},
+ {n:'Masters',m:'501',d:1,b:3,f:16,p:130,pl:1},
+ {n:'Kneipen-Cup',m:'501',d:0,b:3,f:32,p:100},
+ {n:'Sommer-Classic',m:'701',d:1,b:3,f:16,p:130,pl:1},
+ {n:'Euro Open',m:'501',d:1,b:3,f:16,p:130,pl:1},
+ {n:'Grand Prix',m:'501',d:1,b:3,f:8,p:170},
+ {n:'Grand Slam',m:'501',d:1,b:3,f:8,p:200}];
+const TS_FIN={n:'Tour-Finale',m:'501',d:1,b:3,f:8};
+const TS_PLATE=.35;                    /* Ersatzturnier: Anteil an Punkten und Coins */
+const TS_PLN=16;                       /* Teilnehmer im Ersatzturnier */
+const TS_REPEAT=.15;                   /* Nach dem ersten Abschluss einer Stufe nur noch so viel Coins */
+const TS_FRAC=[1,.6,.4,.25,.12,.05];   /* Anteil je nach erreichter Runde (Sieger, Finale, Halbfinale, ...) */
+const tsFr=(R,w)=>TS_FRAC[Math.max(0,Math.min(5,R-w))];
+const rnOf=f=>Math.round(Math.log2(f));
+const tsRankF=r=>r<=8?[5,4,3,2.5,2,1.5,1,.5][r-1]:r<=16?.25:.1;
 function normTs(t){
   const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||0));
   const o={d:TS_D.map(()=>({n:0,b:0,t:0})),run:null};
   if(!t||typeof t!=='object') return o;
-  if(Array.isArray(t.d)) o.d.forEach((e,i)=>{const x=t.d[i];if(x&&typeof x==='object'){e.n=cl(x.n,0,999);e.b=cl(x.b,0,8);e.t=cl(x.t,0,999);}});
+  if(Array.isArray(t.d)) o.d.forEach((e,i)=>{const x=t.d[i];if(x&&typeof x==='object'){e.n=cl(x.n,0,999);e.b=cl(x.b,0,32);e.t=cl(x.t,0,999);}});
   const r=t.run;
-  if(r&&typeof r==='object'&&Number.isInteger(r.d)&&r.d>=0&&r.d<TS_D.length&&Array.isArray(r.ev)){
-    const ev=r.ev.slice(0,8).map(v=>cl(v,-1,3)),run={d:r.d,s:cl(r.s,0,99999),ev,r:cl(r.r,0,2),f:null};
-    if(r.f&&typeof r.f==='object'&&ev.length>=8) run.f={r:cl(r.f.r,0,1),out:r.f.out?1:0};
+  if(r&&typeof r==='object'&&r.v===2&&Number.isInteger(r.d)&&r.d>=0&&r.d<TS_D.length&&Array.isArray(r.ev)){
+    const ev=r.ev.slice(0,8).map(v=>{v=Math.round(+v);return v===-1||(v>=0&&v<=5)||(v>=10&&v<=14)?v:-1;});
+    const run={v:2,d:r.d,s:cl(r.s,0,99999),ev,r:cl(r.r,0,5),pl:r.pl?1:0,f:null};
+    if(r.f&&typeof r.f==='object'&&ev.length>=8) run.f={r:cl(r.f.r,0,2),out:r.f.out?1:0};
     o.run=run;
   }
   return o;
 }
-const tsProg=r=>r?r.ev.length*4+r.r+(r.f?20+r.f.r*2:0):-1;
+const tsProg=r=>r?r.ev.length*8+r.r+(r.f?60+r.f.r*3:0):-1;
 function mergeTs(a,b){
   const o=normTs(a);b=normTs(b);
   o.d.forEach((e,i)=>{const y=b.d[i];e.n=Math.max(e.n,y.n);e.t=Math.max(e.t,y.t);e.b=e.b&&y.b?Math.min(e.b,y.b):e.b||y.b;});
@@ -3470,26 +3482,38 @@ function mergeTs(a,b){
 }
 const tsOf=u=>{u.bp=normBp(u.bp);return u.bp.ts;};
 const gz=r=>Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(6.2831853*r());
-/* Sieben feste Gegner pro Saison, die immer wieder auftauchen */
+/* 31 feste Gegner pro Saison, die immer wieder auftauchen */
 function tsRivals(run){
   const D=TS_D[run.d],rnd=seeded('tsr'+run.s+'/'+run.d),pick=a=>a[Math.floor(rnd()*a.length)],used=new Set(),out=[];
-  for(let i=0;i<7;i++){
+  for(let i=0;i<31;i++){
     let nm;do{nm=pick(CAR_FIRST)+' '+pick(CAR_LAST);}while(used.has(nm));used.add(nm);
-    const avg=Math.max(25,Math.min(125,Math.round(D.a*(0.78+rnd()*0.44)*10)/10));
+    const avg=Math.max(25,Math.min(125,Math.round(D.a*(0.74+rnd()*0.52)*10)/10));
     out.push({id:'r'+i,name:nm,avg,sk:{hair:pick(['short','long','spiky','bun','mohawk','afro','side','curly','pony','twin','bald']),hc:pick(HAIR_COLS),sc:pick(SKIN_COLS),shirt:pick(CAR_SHIRTS),hat:'none',glasses:rnd()<.2?pick(['round','shades']):'none',extra:'none',hand:'dart'}});
   }
   return out;
 }
+const tsRvMap=run=>{const m={};tsRivals(run).forEach(r=>m[r.id]=r);return m;};
+/* Startrangliste: nach Stärke, du startest auf Platz 16 */
+function tsSeedIds(run){
+  const ids=tsRivals(run).sort((a,b)=>b.avg-a.avg).map(r=>r.id);
+  ids.splice(15,0,'you');
+  return ids;
+}
 /* Tagesform eines Gegners in einem Match: stark schwankend, selten ein Ausreißer */
-function tsFormAvg(run,e,r,rv,fin){
-  const rnd=seeded('tsf'+run.s+'/'+(fin?'F':e)+'/'+r+'/'+rv.id);
+function tsFormAvg(run,key,r,rv){
+  const rnd=seeded('tsf'+run.s+'/'+key+'/'+r+'/'+rv.id);
   let a=rv.avg*Math.exp(gz(rnd)*TS_D[run.d].v*.5);const x=rnd();
   if(x<.06) a*=.72; else if(x>.95) a*=1.18;
   return Math.max(20,Math.min(130,Math.round(a*10)/10));
 }
-/* Turnierbaum: ids im Baum, youWins = so viele Runden hat der Spieler gewonnen. Gibt Gegner des Spielers je Runde und die gewonnenen Runden aller. */
+function tsOrder(run,key,ids){
+  const o=ids.slice(),rnd=seeded('tso'+run.s+'/'+key);
+  for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]];}
+  return o;
+}
+/* Turnierbaum: youWins = so viele Runden hat der Spieler gewonnen. Gibt die Gegner des Spielers je Runde und die gewonnenen Runden aller. */
 function tsBracket(run,key,ids,youWins,rv){
-  const rn=Math.log2(ids.length),won={},opp=[];
+  const rn=rnOf(ids.length),won={},opp=[];
   ids.forEach(i=>won[i]=0);
   let cur=ids.slice();
   for(let r=0;r<rn;r++){
@@ -3507,44 +3531,55 @@ function tsBracket(run,key,ids,youWins,rv){
   }
   return {opp,won};
 }
-function tsOrder(run,e){
-  const ids=['you'].concat([0,1,2,3,4,5,6].map(i=>'r'+i)),rnd=seeded('tso'+run.s+'/'+e);
-  for(let i=ids.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-  return ids;
-}
-const tsRvMap=run=>{const m={};tsRivals(run).forEach(r=>m[r.id]=r);return m;};
-/* Rangliste nach den abgeschlossenen Events */
-function tsStand(run){
-  const rv=tsRvMap(run),pts={you:0};Object.keys(rv).forEach(k=>pts[k]=0);
-  run.ev.forEach((w,e)=>{
-    const br=tsBracket(run,e,tsOrder(run,e),Math.max(0,w),rv);
-    Object.keys(pts).forEach(k=>{if(k==='you') pts[k]+=w<0?0:TS_PTS[w];else pts[k]+=TS_PTS[br.won[k]];});
-  });
-  const rows=Object.keys(pts).map((id,i)=>({id,i,pts:pts[id],name:id==='you'?'Du':rv[id].name,you:id==='you'}));
-  rows.sort((a,b)=>b.pts-a.pts||a.i-b.i);
-  rows.forEach((r,i)=>r.rank=i+1);
-  return rows;
-}
-/* Das nächste Match der Saison */
-function tsCurrent(run){
-  const rv=tsRvMap(run);
-  if(run.f){
-    const st=tsStand(run),top=st.slice(0,4).map(x=>x.id),ids=[top[0],top[3],top[1],top[2]];
-    const br=tsBracket(run,'F',ids,run.f.r,rv),oid=br.opp[run.f.r];
-    return {fin:true,R:2,ev:TS_FIN,e:8,r:run.f.r,opp:rv[oid],avg:tsFormAvg(run,8,run.f.r,rv[oid],true)};
+/* Rangliste nach den ersten upTo Events: pts, Reihenfolge, Startplätze */
+function tsCalc(run,upTo){
+  const rv=tsRvMap(run),seed=tsSeedIds(run),si={},pts={};
+  seed.forEach((id,i)=>{si[id]=i;pts[id]=0;});
+  const rank=()=>seed.slice().sort((a,b)=>pts[b]-pts[a]||si[a]-si[b]);
+  for(let e=0;e<upTo;e++){
+    const ev=TS_EV[e],code=run.ev[e],ord=rank();
+    const main=ord.slice(0,ev.f),plate=ev.pl?ord.slice(ev.f,ev.f+TS_PLN):[];
+    [[main,ev.p,0],[plate,ev.p*TS_PLATE,1]].forEach(([ids,base,isP])=>{
+      if(!ids.length) return;
+      const R=rnOf(ids.length),key=e+(isP?'p':'');
+      const yw=code<0?0:(isP?(code>=10?code-10:0):(code<10?code:0));
+      const br=tsBracket(run,key,tsOrder(run,key,ids),yw,rv);
+      ids.forEach(id=>{
+        if(id==='you'){if(code<0) return;if((code>=10)!==!!isP) return;}
+        pts[id]+=Math.round(base*tsFr(R,br.won[id]));
+      });
+    });
   }
-  const e=run.ev.length,br=tsBracket(run,e,tsOrder(run,e),run.r,rv),oid=br.opp[run.r];
-  return {fin:false,R:3,ev:TS_EV[e],e,r:run.r,opp:rv[oid],avg:tsFormAvg(run,e,run.r,rv[oid],false)};
+  return {pts,rank:rank(),rv,seed};
 }
-const tsRoundName=(R,r)=>R===2?(r===0?'Halbfinale':'Finale'):(['Viertelfinale','Halbfinale','Finale'][r]);
+function tsStand(run){
+  const c=tsCalc(run,run.ev.length);
+  return c.rank.map((id,i)=>({id,rank:i+1,pts:c.pts[id],name:id==='you'?'Du':c.rv[id].name,you:id==='you'}));
+}
+const tsRoundName=(R,r)=>[null,'Finale','Halbfinale','Viertelfinale','Achtelfinale','Runde der letzten 32'][R-r]||'Runde '+(r+1);
+/* Das nächste Match der Saison (oder: nicht qualifiziert) */
+function tsCurrent(run){
+  if(run.f){
+    const c=tsCalc(run,8),t=c.rank.slice(0,8),ids=[t[0],t[7],t[3],t[4],t[1],t[6],t[2],t[5]];
+    const br=tsBracket(run,'F',ids,run.f.r,c.rv),oid=br.opp[run.f.r];
+    return {fin:true,R:3,ev:TS_FIN,e:8,r:run.f.r,plate:false,yr:c.rank.indexOf('you')+1,opp:c.rv[oid],avg:tsFormAvg(run,'F',run.f.r,c.rv[oid])};
+  }
+  const e=run.ev.length,c=tsCalc(run,e),ev=TS_EV[e],yr=c.rank.indexOf('you')+1;
+  const qual=yr<=ev.f,plOk=!qual&&!!ev.pl&&yr<=ev.f+TS_PLN;
+  const info={fin:false,e,ev,yr,qual,plOk};
+  if(!qual&&!plOk) return Object.assign(info,{out:true});
+  const plate=!qual,ids=plate?c.rank.slice(ev.f,ev.f+TS_PLN):c.rank.slice(0,ev.f),key=e+(plate?'p':'');
+  const R=rnOf(ids.length),br=tsBracket(run,key,tsOrder(run,key,ids),run.r,c.rv),oid=br.opp[run.r];
+  return Object.assign(info,{R,plate,r:run.r,opp:c.rv[oid],avg:tsFormAvg(run,key,run.r,c.rv[oid])});
+}
 function tsCfg(cur){
-  const ev=cur.ev,late=cur.r===cur.R-1;
+  const ev=cur.ev,late=cur.r>=cur.R-2;
   return {mode:ev.m,doubleOut:!!ev.d,legsBo:Math.min(9,ev.b+(late?2:0)),setsBo:0};
 }
 function ssnStart(d){
   const u=charUser();if(!u||!(d>=0&&d<TS_D.length)) return;
   const ts=tsOf(u);
-  ts.run={d,s:Math.floor(Math.random()*99991),ev:[],r:0,f:null};
+  ts.run={v:2,d,s:Math.floor(Math.random()*99991),ev:[],r:0,pl:0,f:null};
   ui.ssnRes=null;ui.ssnAbort=false;
   u.bp=normBp(u.bp);saveStore();cloudPushSoon();
 }
@@ -3555,36 +3590,39 @@ function ssnAbort(){
 function ssnPlay(){
   const u=charUser();if(!u) return;
   const run=tsOf(u).run;if(!run) return;
-  const cur=tsCurrent(run),mc=tsCfg(cur),lvl=botLevelOf(cur.avg);
+  const cur=tsCurrent(run);if(cur.out) return;
+  if(!cur.fin&&cur.plate) run.pl=1;
+  const mc=tsCfg(cur),lvl=botLevelOf(cur.avg);
   const cfg=Object.assign({},ui.cfg,{mode:mc.mode,players:2,doubleOut:mc.doubleOut,doubleIn:false,skip:false,easy:false,bull:false,legsBo:mc.legsBo,setsBo:0,starter:(cur.e+cur.r)%2,online:false,
     slots:[{uid:u.id,bot:0},{bot:lvl,bavg:cur.avg,bvar:.075,bname:cur.opp.name,bskin:cur.opp.sk}]});
   unlockSpeech();ui.ssnRes=null;
   newGame(cfg);
-  G.ssn={uid:u.id,e:cur.e,r:cur.r,fin:cur.fin,opp:cur.opp.name,done:false};
+  G.ssn={uid:u.id,e:cur.e,r:cur.r,R:cur.R,fin:cur.fin,plate:!!cur.plate,opp:cur.opp.name,done:false};
   ui.screen='game';
+  u.bp=normBp(u.bp);saveStore();
 }
 const ssnItemNames=(bp,un0)=>TOUR_ITEMS.filter(x=>bp.unl.includes(x.id)&&!un0.includes(x.id)).map(x=>x.n);
 function ssnGrant(bp,id){if(!bp.unl.includes(id)) bp.unl.push(id);}
 const ssnMult=(ts,d)=>ts.d[d].n>=1?TS_REPEAT:1;
-/* Ein Event ist beendet (won = gewonnene Runden, -1 = ausgelassen) */
-function ssnEventDone(u,run,won){
-  const bp=u.bp,ts=bp.ts,D=TS_D[run.d],out={coins:0,items:[],season:null};
+/* Ein Event ist beendet: won = gewonnene Runden, R = Runden des Events, plate = Ersatzturnier, won<0 = nicht gespielt */
+function ssnEventDone(u,run,won,R,plate){
+  const bp=u.bp,ts=bp.ts,D=TS_D[run.d],ev=TS_EV[run.ev.length],out={coins:0,season:null};
   if(won>=0){
-    const mult=ssnMult(ts,run.d),c=Math.round(D.coins*TS_COINF[won]*mult/5)*5;
+    const mult=ssnMult(ts,run.d),c=Math.round(D.coins*(ev.p/100)*(plate?TS_PLATE:1)*tsFr(R,won)*mult/5)*5;
     bp.ce+=c;out.coins=c;
-    if(won>=3&&mult===1) ssnGrant(bp,'extra:tpin'+run.d);
+    if(!plate&&won>=R&&mult===1) ssnGrant(bp,'extra:tpin'+run.d);
   }
-  run.ev.push(won);run.r=0;
+  run.ev.push(won<0?-1:(plate?10+won:won));run.r=0;run.pl=0;
   if(run.ev.length>=8){
-    const me=tsStand(run).find(x=>x.you);
-    if(me.rank<=4) run.f={r:0,out:0};
-    else out.season=ssnFinish(u,run,me.rank,false);
+    const yr=tsCalc(run,8).rank.indexOf('you')+1;
+    if(yr<=8) run.f={r:0,out:0};
+    else out.season=ssnFinish(u,run,yr,false);
   }
   return out;
 }
 function ssnFinish(u,run,rank,champ){
   const bp=u.bp,ts=bp.ts,D=TS_D[run.d],e=ts.d[run.d],mult=ssnMult(ts,run.d);
-  let c=Math.round(D.coins*TS_RANKF[rank-1]*mult/5)*5;
+  let c=Math.round(D.coins*tsRankF(rank)*mult/5)*5;
   if(champ) c+=Math.round(D.coins*2*mult/5)*5;
   bp.ce+=c;
   if(mult===1){if(rank<=3) ssnGrant(bp,'hat:tband'+run.d);if(champ) ssnGrant(bp,'hand:tcup'+run.d);}
@@ -3595,9 +3633,9 @@ function ssnFinish(u,run,rank,champ){
 function ssnSkip(){
   const u=charUser();if(!u) return;
   const ts=tsOf(u),run=ts.run;if(!run||run.f||run.r>0) return;
-  const un0=u.bp.unl.slice(),c0=coinsOf(u.bp),ev=TS_EV[run.ev.length];
-  const o=ssnEventDone(u,run,-1);
-  ui.ssnRes={skip:true,evName:ev.n,coins:0,items:[],season:o.season,items2:ssnItemNames(u.bp,un0),cc:coinsOf(u.bp)-c0};
+  const un0=u.bp.unl.slice(),ev=TS_EV[run.ev.length],cur=tsCurrent(run);
+  const o=ssnEventDone(u,run,-1,0,false);
+  ui.ssnRes={skip:true,out:!!cur.out,evName:ev.n,items:[],season:o.season,items2:ssnItemNames(u.bp,un0)};
   u.bp=normBp(u.bp);saveStore();cloudPushSoon();
 }
 /* Ergebnis eines Tour-Matches verbuchen (einmal pro Spiel) */
@@ -3606,22 +3644,23 @@ function ssnRecord(){
   const u=findUser(gs.uid);if(!u) return;
   gs.done=true;
   const win=G.winner===0,ts=tsOf(u),run=ts.run;if(!run) return;
-  const bp=u.bp,un0=bp.unl.slice(),c0=coinsOf(bp),res={win,opp:gs.opp,fin:gs.fin,evName:gs.fin?TS_FIN.n:TS_EV[gs.e].n,round:tsRoundName(gs.fin?2:3,gs.r),evDone:false,season:null,evCoins:0};
+  const bp=u.bp,un0=bp.unl.slice();
+  const res={win,opp:gs.opp,fin:gs.fin,plate:gs.plate,evName:gs.fin?TS_FIN.n:TS_EV[gs.e].n+(gs.plate?' (Ersatzturnier)':''),round:tsRoundName(gs.R,gs.r),evDone:false,season:null,evCoins:0,R:gs.R};
   if(gs.fin){
     if(win) run.f.r++; else run.f.out=1;
-    if(!win||run.f.r>=2){
-      const me=tsStand(run).find(x=>x.you),champ=run.f.r>=2;
-      const rank=champ?1:run.f.out&&run.f.r===1?2:Math.max(3,me.rank);
+    if(!win||run.f.r>=3){
+      const yr=tsCalc(run,8).rank.indexOf('you')+1,champ=run.f.r>=3;
+      const rank=champ?1:run.f.r===2?2:run.f.r===1?Math.max(3,Math.min(4,yr)):Math.max(5,Math.min(8,yr));
       res.season=ssnFinish(u,run,rank,champ);res.evDone=true;
     }
   } else {
     if(win) run.r++;
-    if(!win||run.r>=3){
-      const won=run.r,o=ssnEventDone(u,run,won);
+    if(!win||run.r>=gs.R){
+      const won=run.r,o=ssnEventDone(u,run,won,gs.R,gs.plate);
       res.evDone=true;res.won=won;res.evCoins=o.coins;res.season=o.season;
     }
   }
-  res.items=ssnItemNames(bp,un0);res.cc=coinsOf(bp)-c0;
+  res.items=ssnItemNames(bp,un0);
   u.bp=normBp(u.bp);
   ui.ssnRes=res;
 }
@@ -3632,50 +3671,62 @@ function renderSsn(){
   const itemChips=d=>TOUR_ITEMS.filter(x=>x.td===d).map(x=>`<span class="crew" style="--rc:${RAR[x.r][1]}">${itemOwned(u.bp,x.id)?'✔ ':''}${esc(x.n)}</span>`).join('');
   let resHtml='';
   if(R){
-    if(R.season) {
-      const S=R.season;
-      resHtml=`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`;
-    }
     const parts=[];
-    if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ausgelassen</b><div>Keine Punkte für dich.</div></div>`);
-    else {
-      parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von 3 Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
-    }
+    if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ${R.out?'ohne dich':'ausgelassen'}</b><div>Keine Punkte für dich.</div></div>`);
+    else parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von ${R.R} Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
     const its=(R.items||[]).concat(R.items2||[]);
     if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
-    resHtml=parts.join('')+resHtml+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
+    if(R.season){const S=R.season;
+      parts.push(`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank+' von 32'}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`);}
+    resHtml=parts.join('')+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
   }
   let body='';
   if(!run){
-    body=`<div class="rules">Eine Saison hat 8 Events mit je 3 Runden im K.-o.-System. Die Gegner sind sieben feste Rivalen, die du immer wieder triffst. Nach jedem Event gibt es Tour-Punkte. Die besten vier der Rangliste spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
+    const sumP=TS_EV.reduce((a,e)=>a+e.p/100,0);
+    body=`<div class="rules">Eine Saison hat 8 Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
     TS_D.map((D,i)=>{
-      const e=ts.d[i],rep=e.n>=1,max=Math.round(D.coins*(8+TS_RANKF[0]+2))*1;
+      const e=ts.d[i],rep=e.n>=1,max=Math.round(D.coins*(sumP+tsRankF(1)+2));
       return `<div class="ssd" style="--rc:${D.c}"><div class="ssh"><b>${esc(D.n)}</b><span style="color:${D.c}">${'★'.repeat(i+1)}${'☆'.repeat(4-i)}</span></div><small>${esc(D.t)}</small>
-      <div class="ssr">${rep?`✔ ${e.n}× abgeschlossen${e.t?' · '+e.t+'× Tour-Sieger':''} · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Erster Abschluss: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile`}</div>
+      <div class="ssr">${rep?`✔ ${e.n}× abgeschlossen${e.t?' · '+e.t+'× Tour-Sieger':''}${e.b?' · bester Platz '+e.b:''} · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Erster Abschluss: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile`}</div>
       <div>${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
     }).join('');
   } else {
     const D=TS_D[run.d],st=tsStand(run),done=run.ev.length;
-    const cur=tsCurrent(run),mc=tsCfg(cur);
-    const rows=st.map(x=>`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=4&&done>=1?' · Finale-Platz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`).join('');
-    const fmtL=`${mc.mode} · ${mc.doubleOut?'Double-Out':'Straight-Out'} · Best of ${mc.legsBo}`;
+    const cur=tsCurrent(run),me=st.find(x=>x.you);
+    const shown=ui.ssnAll?st:st.filter(x=>x.rank<=8||Math.abs(x.rank-me.rank)<=1);
+    let rows='',last=0;
+    shown.forEach(x=>{
+      if(x.rank-last>1) rows+=`<div class="sline" style="text-align:center">⋮</div>`;
+      last=x.rank;
+      rows+=`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=8&&done>=1?' · Finalplatz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`;
+    });
     let panel;
     if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
-    else panel=`<div class="rules"><b>${esc(cur.ev.n)}</b>${cur.fin?'':` · Event ${cur.e+1} von 8`}<br>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${fmtL}</div>
-      <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':'Event starten'):'Nächste Runde spielen'}</button>
+    else if(cur.out) panel=`<div class="rules"><b>${esc(cur.ev.n)}</b> · Event ${cur.e+1} von 8<br>${cur.ev.f} Teilnehmer: nur Rang 1 bis ${cur.ev.f} dürfen starten. Du stehst auf Platz ${cur.yr} und bist nicht qualifiziert${cur.ev.pl?', für das Ersatzturnier (Plätze '+(cur.ev.f+1)+' bis '+(cur.ev.f+TS_PLN)+') aber auch nicht':''}.</div>
+      <button class="primary" data-act="ssn-skip">Weiter zum nächsten Event</button>
+      <button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-abort">Saison abbrechen</button>`;
+    else {
+      const mc=tsCfg(cur),fmtL=`${mc.mode} · ${mc.doubleOut?'Double-Out':'Straight-Out'} · Best of ${mc.legsBo}`;
+      const n=cur.fin?8:cur.plate?TS_PLN:cur.ev.f;
+      const head=cur.fin?`<b>${esc(cur.ev.n)}</b> · die besten 8`:cur.plate?`<b>${esc(cur.ev.n)}: Ersatzturnier</b> · Event ${cur.e+1} von 8<br>Du bist Platz ${cur.yr} und für das Hauptturnier (Rang 1 bis ${cur.ev.f}) nicht qualifiziert. Im Ersatzturnier spielen die Plätze ${cur.ev.f+1} bis ${cur.ev.f+TS_PLN}, es gibt nur ${Math.round(TS_PLATE*100)} % der Punkte und Coins.`:`<b>${esc(cur.ev.n)}</b> · Event ${cur.e+1} von 8 · ${n} Teilnehmer<br>${cur.ev.f<32?'Du bist mit Platz '+cur.yr+' qualifiziert.':'Alle 32 spielen mit.'}`;
+      panel=`<div class="rules">${head}<br>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${fmtL}</div>
+      <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':cur.plate?'Ersatzturnier spielen':'Event starten'):'Nächste Runde spielen'}</button>
       ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}
       <button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-abort">Saison abbrechen</button>`;
-    body=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'}</div>
-      ${panel}<h2 style="margin-top:16px">Rangliste</h2><div class="glist">${rows}</div>`;
+    }
+    body=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'} · Du: Platz ${me.rank} von 32</div>
+      ${panel}<h2 style="margin-top:16px">Rangliste</h2><div class="glist">${rows}</div>
+      <button class="ghost sm" style="margin-top:8px" data-act="ssn-all">${ui.ssnAll?'Nur die Spitze zeigen':'Alle 32 anzeigen'}</button>`;
   }
   root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
 }
 
 const TAB_SCREENS=['ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
-const TAB_OF=s=>({ssn:'modes',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
+const TAB_OF=s=>({ssn:'ssn',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
 const TAB_ICON={
   home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   modes:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  ssn:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   career:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
   char:'<path d="M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
   players:'<circle cx="9" cy="8" r="3"/><path d="M3 20c.5-3.5 3-5 6-5s5.5 1.5 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6-.2 4.2 1.2 4.5 4.3"/>',
@@ -3684,7 +3735,7 @@ const TAB_ICON={
 function tabbar(){
   const cur=TAB_OF(ui.screen);
   const b=(id,label)=>`<button class="tb ${cur===id?'on':''}" data-act="tab" data-v="${id}" aria-label="${label}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[id]}</svg><span>${label}</span></button>`;
-  return `<nav class="tabbar"><div class="tabin">${b('home','Start')}${b('modes','Spiele')}${b('career','Karriere')}<button class="tb mid ${cur==='h100'?'on':''}" data-act="tab" data-v="h100" aria-label="The 100"><i>100</i><span>The 100</span></button>${b('char','Charakter')}${b('players','Spieler')}${b('me','Profil')}</div></nav>`;
+  return `<nav class="tabbar"><div class="tabin">${b('home','Start')}${b('modes','Spiele')}${b('career','Karriere')}${b('ssn','Tour')}<button class="tb mid ${cur==='h100'?'on':''}" data-act="tab" data-v="h100" aria-label="The 100"><i>100</i><span>The 100</span></button>${b('char','Charakter')}${b('players','Spieler')}${b('me','Profil')}</div></nav>`;
 }
 function renderMe(){
   const u=charUser(),lv=u?bpLevel(u.bp.pts).lvl:0;
@@ -5736,6 +5787,7 @@ root.addEventListener('click',e=>{
   else if(a==='ssn-abort-no'){ui.ssnAbort=false;}
   else if(a==='ssn-abort-yes'){ssnAbort();}
   else if(a==='ssn-close'){ui.ssnRes=null;}
+  else if(a==='ssn-all'){ui.ssnAll=!ui.ssnAll;}
   else if(a==='ssn-after'){ui.askMenu=false;ui.fv=null;speakCancel();micStop();camStop();netClose();G=null;HIST=[];committed=null;ui.screen='ssn';}
   else if(a==='go-char'){ui.screen='char';}
   else if(a==='go-me'){ui.screen='me';}
