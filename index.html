@@ -262,6 +262,8 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0}
 .mrow.on{border-color:var(--accent)}
 .mrow .mn{font-size:17px;font-weight:700;flex:1 1 60%}
 .mrow .md{flex:1 0 100%;order:3;font-size:13px;color:var(--muted)}
+.mrow .mx{flex:1 0 100%;order:3;font-size:13px;color:var(--muted)}
+.nohelp .xpl,.nohelp .mrow .md,.nohelp .ssd small{display:none!important}
 .mrow .mc{font-size:24px;color:var(--muted);line-height:1}
 .glist{display:flex;flex-direction:column;gap:6px}
 .grow{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;background:var(--panel2);border-radius:10px;padding:8px 10px;font-size:13px}
@@ -2532,11 +2534,11 @@ function renderLobby(){
       ${ready?`<div class="slabel">Raumcode – gib ihn deinen Mitspielern</div><div class="roomcode">${NET.code}</div>${link?`<div class="uhint" style="word-break:break-all">Oder Link teilen: ${esc(link)}</div>`:''}`:`<div class="rules">${esc(NET.status||'')}</div>`}
       <h2>Spieler</h2>${rows}
       <button class="primary" data-act="lobby-start" ${ready&&all?'':'disabled'} style="${ready&&all?'':'opacity:.4'}">${all?'Spiel starten':'Warte auf alle Mitspieler …'}</button>
-      <div class="note">Das Spiel läuft auf diesem Gerät. Bleib in der App, bis ihr fertig seid.</div></div>`;
+      <div class="note xpl">Das Spiel läuft auf diesem Gerät. Bleib in der App, bis ihr fertig seid.</div></div>`;
   } else {
     const rows=(NET.lobby||[]).map((nm,i)=>`<div class="srow"><div class="slabel">Spieler ${i+1}</div>${nm?`<b>${esc(nm)}</b>`:'<span class="uhint">wartet …</span>'}</div>`).join('');
     root.innerHTML=`<div class="wrap"><div class="top"><h1 style="margin:0">🌐 Raum ${esc(NET.code)}</h1><button class="ghost" data-act="lobby-close">Verlassen</button></div>${err}
-      <div class="rules">Verbunden ✔ Warte, bis der Host das Spiel startet. Wirf dann an deinem eigenen Board, wenn du dran bist.</div>${rows}</div>`;
+      <div class="rules xpl">Verbunden ✔ Warte, bis der Host das Spiel startet. Wirf dann an deinem eigenen Board, wenn du dran bist.</div>${rows}</div>`;
   }
 }
 function renderJoin(){
@@ -2547,7 +2549,7 @@ function renderJoin(){
     <div class="slabel" style="margin-top:14px">Spielen als</div>
     <select data-joinuid>${`<option value="">Gast</option>`+us.map(u=>`<option value="${esc(u.id)}" ${j.uid===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
     <input type="text" data-joinname maxlength="16" placeholder="Dein Name" value="${esc(j.name)}" style="margin-top:8px" ${j.uid?'disabled':''}>
-    <div class="note" style="text-align:left">Mit einem Benutzer werden deine Statistiken auf diesem Gerät gespeichert.</div>
+    <div class="note xpl" style="text-align:left">Mit einem Benutzer werden deine Statistiken auf diesem Gerät gespeichert.</div>
     <button class="primary" data-act="join-go" ${NET.status==='Verbinde …'?'disabled':''}>${NET.status==='Verbinde …'?'Verbinde …':'Beitreten'}</button></div>`;
 }
 
@@ -2664,7 +2666,7 @@ async function aaGo(){
 function aaModal(){
   if(!AA.open) return '';
   return `<div class="modal"><div class="card"><h2>Mit Konto anmelden</h2>
-    <div class="rules" style="margin-bottom:10px">Gib Name und PIN des Kontos ein, das mitspielen soll, zum Beispiel von einem Freund an diesem Handy. Seine Statistik wird danach auf seinem eigenen Konto gespeichert.<br>Noch kein Konto? Das legt die Person unter Profil → Konto an.</div>
+    <div class="rules xpl" style="margin-bottom:10px">Gib Name und PIN des Kontos ein, das mitspielen soll, zum Beispiel von einem Freund an diesem Handy. Seine Statistik wird danach auf seinem eigenen Konto gespeichert.<br>Noch kein Konto? Das legt die Person unter Profil → Konto an.</div>
     <label class="fld"><span>Name des Kontos</span><input type="text" data-aa="name" maxlength="16" value="${esc(AA.name)}" autocomplete="off" autocapitalize="none"></label>
     <label class="fld"><span>PIN (6 Ziffern)</span><input type="password" data-aa="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" value="${esc(AA.pin)}" autocomplete="off"></label>
     ${AA.err?`<div class="err">${esc(AA.err)}</div>`:''}
@@ -2757,14 +2759,14 @@ function hcText(p,c){
 const ui={
   join:{code:'',name:'',uid:''},
   screen:'home',input:(typeof innerWidth!=='undefined'&&innerWidth>=700)?'board':'keys',mult:1,askMenu:false,
-  newSlot:null,newText:'',err:'',focusNew:false,askDelete:null,msg:'',exportText:'',
+  unlinkAsk:null,ssnView:'hub',newSlot:null,newText:'',err:'',focusNew:false,askDelete:null,msg:'',exportText:'',
   editUser:null,favErr:'',favScore:'',favRoute:'',hcOpen:null,fv:null,chartUser:null,chartMetric:'avg',chartRange:'day',chartSel:null,
-  cfg:{mode:'501',players:2,doubleOut:true,doubleIn:false,skip:false,attempts:10,rounds:10,easy:false,auto:true,bull:true,legsBo:1,setsBo:0,lives:3,hints:true,hintsPersonal:true,hintsN:2,caller:false,callDarts:false,callRest:true,callVoice:'',callRate:1,callPitch:1,theme:'pro',lang:'de',voice:'browser',voiceStrict:true,
+  cfg:{mode:'501',players:2,doubleOut:true,doubleIn:false,skip:false,attempts:10,rounds:10,easy:false,auto:true,bull:true,legsBo:1,setsBo:0,lives:3,hints:true,hintsPersonal:true,hintsN:2,help:true,caller:false,callDarts:false,callRest:true,callVoice:'',callRate:1,callPitch:1,theme:'pro',lang:'de',voice:'browser',voiceStrict:true,
        slots:[0,1,2,3].map(i=>({uid:null,guest:'Gast '+(i+1),bot:0,hc:cleanHc(null)}))}
 };
 function saveSetup(){
   const c=ui.cfg;
-  try{localStorage.setItem('dart-setup2',JSON.stringify({mode:c.mode,players:c.players,doubleOut:c.doubleOut,doubleIn:c.doubleIn,skip:c.skip,attempts:c.attempts,rounds:c.rounds,easy:c.easy,auto:c.auto,bull:c.bull,legsBo:c.legsBo,setsBo:c.setsBo,lives:c.lives,hints:c.hints,hintsPersonal:c.hintsPersonal,hintsN:c.hintsN,caller:c.caller,callDarts:c.callDarts,callRest:c.callRest,lang:c.lang,voice:c.voice,voiceStrict:c.voiceStrict,callVoice:c.callVoice,callRate:c.callRate,callPitch:c.callPitch,theme:c.theme,slots:c.slots.map(x=>({uid:x.uid,guest:x.guest,bot:x.bot,bavg:x.bavg,hc:x.hc}))}));}catch(e){}
+  try{localStorage.setItem('dart-setup2',JSON.stringify({mode:c.mode,players:c.players,doubleOut:c.doubleOut,doubleIn:c.doubleIn,skip:c.skip,attempts:c.attempts,rounds:c.rounds,easy:c.easy,auto:c.auto,bull:c.bull,legsBo:c.legsBo,setsBo:c.setsBo,lives:c.lives,hints:c.hints,help:c.help,hintsPersonal:c.hintsPersonal,hintsN:c.hintsN,caller:c.caller,callDarts:c.callDarts,callRest:c.callRest,lang:c.lang,voice:c.voice,voiceStrict:c.voiceStrict,callVoice:c.callVoice,callRate:c.callRate,callPitch:c.callPitch,theme:c.theme,slots:c.slots.map(x=>({uid:x.uid,guest:x.guest,bot:x.bot,bavg:x.bavg,hc:x.hc}))}));}catch(e){}
 }
 function loadSetup(){
   try{
@@ -2772,7 +2774,7 @@ function loadSetup(){
     if(!s||typeof s!=='object') return;
     if(s.mode in MODE_NAMES) c.mode=s.mode;
     if([1,2,3,4].includes(s.players)) c.players=s.players;
-    ['doubleOut','doubleIn','skip','easy','auto','bull','caller','callDarts','callRest','voiceStrict','hints','hintsPersonal'].forEach(k=>{if(typeof s[k]==='boolean')c[k]=s[k];});
+    ['doubleOut','doubleIn','skip','easy','auto','bull','caller','callDarts','callRest','voiceStrict','hints','hintsPersonal','help'].forEach(k=>{if(typeof s[k]==='boolean')c[k]=s[k];});
     if([5,10,20].includes(s.attempts)) c.attempts=s.attempts;
     if([5,10,15,20].includes(s.rounds)) c.rounds=s.rounds;
     if([1,3,5,7,9,11].includes(s.legsBo)) c.legsBo=s.legsBo;
@@ -2810,7 +2812,7 @@ function slotRow(i){
   if(ui.newSlot===i){
     extra=`<div class="newrow"><input type="text" data-newname maxlength="16" placeholder="Name des neuen Benutzers" autocomplete="off" value="${esc(ui.newText)}"><button class="ghost" data-act="create" data-v="${i}">Anlegen</button><button class="ghost" data-act="cancelnew" aria-label="Abbrechen">✕</button></div>${ui.err?`<div class="err">${esc(ui.err)}</div>`:''}`;
   } else if(sl.remote){
-    extra=`<div class="uhint">Dieser Platz wird von einem Mitspieler an einem anderen Gerät besetzt (Beitritt per Raumcode).</div>`;
+    extra=`<div class="uhint xpl">Dieser Platz wird von einem Mitspieler an einem anderen Gerät besetzt (Beitritt per Raumcode).</div>`;
   } else if(sl.bot){
     const av=Math.round(slotAvg(sl));
     extra=`<div class="botsel"><div class="botrow"><b>Ø <span data-bav="${i}">${av}</span></b><span class="btitle" data-bti="${i}">${botTitle(av)}</span></div>
@@ -3383,9 +3385,9 @@ function shopCard(x,u){
 function monthPanel(u){
   const mi=new Date(Date.now()).getMonth(),nm=MONTH_THEME[mi][0],row=x=>`<div class="bprow ${u.bp.unl.includes(x.id)?'got':''}" style="border-left:4px solid ${x.mo!=null?MONTH_THEME[x.mo][1]:RAR[x.r][1]}"><span class="bpn">★</span><span class="bpi">${esc(x.n)}<small>${x.rank===1?'Platz 1':'Platz 1 bis '+x.rank} der Monatswertung · ${RAR[x.r][0]}</small></span><span class="bps">${u.bp.unl.includes(x.id)?'✔':'🔒'}</span></div>`;
   const cur=MONTH_ITEMS.filter(x=>x.mo===mi),own=MONTH_ITEMS.filter(x=>u.bp.unl.includes(x.id)).length;
-  return `<div class="rules" style="margin-bottom:8px">Im ${nm} gibt es diese Teile. Jeden Monat wechseln Farbe und Teile, die Belohnungen aus früheren Monaten bleiben dir. Gesammelt: ${own} von ${MONTH_ITEMS.length}.</div>
+  return `<div class="rules xpl" style="margin-bottom:8px">Im ${nm} gibt es diese Teile. Jeden Monat wechseln Farbe und Teile, die Belohnungen aus früheren Monaten bleiben dir. Gesammelt: ${own} von ${MONTH_ITEMS.length}.</div>
     <div class="bplist">${cur.map(row).join('')}${EVENT_ITEMS.filter(x=>x.mo==null).map(row).join('')}</div>
-    <div class="rules" style="margin-top:8px">Dazu gibt es Coins: Platz 1 ${monthCoins(mi,1)}, Platz 2 ${monthCoins(mi,2)}, Platz 3 ${monthCoins(mi,3)}. Die Höhe ändert sich von Monat zu Monat.</div>`;
+    <div class="rules xpl" style="margin-top:8px">Dazu gibt es Coins: Platz 1 ${monthCoins(mi,1)}, Platz 2 ${monthCoins(mi,2)}, Platz 3 ${monthCoins(mi,3)}. Die Höhe ändert sich von Monat zu Monat.</div>`;
 }
 function renderChar(){
   const u=charUser();
@@ -3404,7 +3406,7 @@ function renderChar(){
       <div class="rules" style="margin-top:12px">Gesammelt: ${have} von ${tot.length} Teilen. Neue Teile gibt es im Battle Pass, im Shop, in der Karriere, bei Erfolgen und Tagesbonus sowie in „The 100“ als Monatsbelohnung. Die Farbe unter dem Teil zeigt die Seltenheit.</div>`;
   } else if(tab==='shop'){
     const offer=shopToday();
-    body=`<h2>Heutiges Angebot</h2><div class="rules" style="margin-bottom:10px">Jeden Tag um 0:00 Uhr (deutsche Zeit) gibt es neue Teile. Coins verdienst du in „The 100“ (${H100_COINS} pro Teilnahme, dazu Monatspreise) und mit Stufenbelohnungen im Battle Pass.</div>
+    body=`<h2>Heutiges Angebot</h2><div class="rules xpl" style="margin-bottom:10px">Jeden Tag um 0:00 Uhr (deutsche Zeit) gibt es neue Teile. Coins verdienst du in „The 100“ (${H100_COINS} pro Teilnahme, dazu Monatspreise) und mit Stufenbelohnungen im Battle Pass.</div>
       ${ui.shopMsg?`<div class="${ui.shopMsg.ok?'okmsg':'err'}" style="margin-bottom:10px">${esc(ui.shopMsg.t)}</div>`:''}
       <div class="shopgrid">${offer.map(x=>shopCard(x,u)).join('')}</div>
       <h2 style="margin-top:18px">Preise</h2><div class="rules">${RAR.map((r,i)=>`<span class="rtag" style="--rc:${r[1]}">${r[0]}</span> ${PRICE[i]} Coins`).join(' &nbsp; ')}</div>`;
@@ -3415,9 +3417,9 @@ function renderChar(){
       cards.push(`<div class="bpc ${got?'got':''} ${l===lv.lvl?'now':''}" style="--rc:${x?RAR[r][1]:'#6b7684'}"><div class="bpcn">Stufe ${l}</div>${x?`<div class="bpcf">${itemPreview(x,u,84)}</div><div class="bpci">${esc(x.n)}</div><div class="bpcs">${itemSlot(x.id)}</div>${rarTag(r)}`:`<div class="bpci">Coins</div><div class="bpcs">Keine neue Kleidung</div>`}${co?`<div class="bpcc">+${co} 🪙</div>`:''}<div class="bpck">${got?'✔ erhalten':'🔒'}</div></div>`);
     }
     const bw=u.bp.bw.map((v,i)=>`<div class="bprow ${v?'got':''}"><span class="bpn">${i+1}</span><span class="bpi">${esc(BOT_LEVELS[i].name)}<small>Sieg ${BP_WIN[i]} · Niederlage ${BP_LOSS[i]} Punkte</small></span><span class="bps">${v?'✔ +'+BP_FIRST:'+'+BP_FIRST}</span></div>`).join('');
-    body=`<h2>Belohnungen</h2><div class="rules" style="margin-bottom:8px">Nach links und rechts wischen. Stufe 1 bis 5 kosten je ${bpCost(1)} Punkte, danach wird jede Stufe um 20 Punkte teurer (höchstens ${bpCost(BP_MAX)}). Alle 5 Stufen gibt es Coins, ab Stufe 41 jede Stufe.</div>
+    body=`<h2>Belohnungen</h2><div class="rules xpl" style="margin-bottom:8px">Nach links und rechts wischen. Stufe 1 bis 5 kosten je ${bpCost(1)} Punkte, danach wird jede Stufe um 20 Punkte teurer (höchstens ${bpCost(BP_MAX)}). Alle 5 Stufen gibt es Coins, ab Stufe 41 jede Stufe.</div>
       <div class="bpscroll">${cards.join('')}</div>
-      <h2 style="margin-top:18px">So sammelst du Punkte</h2><div class="rules">Jedes beendete Spiel gibt Punkte. Je stärker der Bot, desto mehr. Der erste Sieg gegen jeden Bot bringt einmalig ${BP_FIRST} Bonuspunkte. Spiele ohne Bot geben ${BP_HUMAN[0]} (Sieg) oder ${BP_HUMAN[1]} Punkte, höchstens ${BP_HUMAN_DAY} pro Tag. Die Teilnahme an „The 100“ bringt ${BP_H100} Punkte. Punkte fallen nie unter 0, und freigeschaltete Teile behältst du immer.</div>
+      <h2 style="margin-top:18px">So sammelst du Punkte</h2><div class="rules xpl">Jedes beendete Spiel gibt Punkte. Je stärker der Bot, desto mehr. Der erste Sieg gegen jeden Bot bringt einmalig ${BP_FIRST} Bonuspunkte. Spiele ohne Bot geben ${BP_HUMAN[0]} (Sieg) oder ${BP_HUMAN[1]} Punkte, höchstens ${BP_HUMAN_DAY} pro Tag. Die Teilnahme an „The 100“ bringt ${BP_H100} Punkte. Punkte fallen nie unter 0, und freigeschaltete Teile behältst du immer.</div>
       <div class="bplist" style="margin-top:8px">${bw}</div>
       <h2 style="margin-top:18px">Monatsbelohnungen „The 100“</h2>${monthPanel(u)}`;
   }
@@ -3533,7 +3535,7 @@ function tsBracket(run,key,ids,youWins,rv){
 }
 /* Rangliste nach den ersten upTo Events: pts, Reihenfolge, Startplätze */
 function tsCalc(run,upTo){
-  const rv=tsRvMap(run),seed=tsSeedIds(run),si={},pts={};
+  const rv=tsRvMap(run),seed=tsSeedIds(run),si={},pts={},det=[];
   seed.forEach((id,i)=>{si[id]=i;pts[id]=0;});
   const rank=()=>seed.slice().sort((a,b)=>pts[b]-pts[a]||si[a]-si[b]);
   for(let e=0;e<upTo;e++){
@@ -3544,13 +3546,14 @@ function tsCalc(run,upTo){
       const R=rnOf(ids.length),key=e+(isP?'p':'');
       const yw=code<0?0:(isP?(code>=10?code-10:0):(code<10?code:0));
       const br=tsBracket(run,key,tsOrder(run,key,ids),yw,rv);
+      (det[e]=det[e]||{})[isP?'plate':'main']={ids,won:br.won,R,base};
       ids.forEach(id=>{
         if(id==='you'){if(code<0) return;if((code>=10)!==!!isP) return;}
         pts[id]+=Math.round(base*tsFr(R,br.won[id]));
       });
     });
   }
-  return {pts,rank:rank(),rv,seed};
+  return {pts,rank:rank(),rv,seed,det};
 }
 function tsStand(run){
   const c=tsCalc(run,run.ev.length);
@@ -3636,6 +3639,7 @@ function ssnSkip(){
   const un0=u.bp.unl.slice(),ev=TS_EV[run.ev.length],cur=tsCurrent(run);
   const o=ssnEventDone(u,run,-1,0,false);
   ui.ssnRes={skip:true,out:!!cur.out,evName:ev.n,items:[],season:o.season,items2:ssnItemNames(u.bp,un0)};
+  ui.ssnView='hub';
   u.bp=normBp(u.bp);saveStore();cloudPushSoon();
 }
 /* Ergebnis eines Tour-Matches verbuchen (einmal pro Spiel) */
@@ -3663,64 +3667,119 @@ function ssnRecord(){
   res.items=ssnItemNames(bp,un0);
   u.bp=normBp(u.bp);
   ui.ssnRes=res;
+  ui.ssnView=gs.fin?'fin':'ev'+gs.e;
+}
+const tsStage=(R,w)=>w>=R?'Sieger':['Sieger','Finalist','Halbfinale','Viertelfinale','Achtelfinale','Runde der letzten 32'][Math.min(5,R-w)];
+function ssnResultHtml(){
+  const R=ui.ssnRes;if(!R) return '';
+  const parts=[];
+  if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ${R.out?'ohne dich':'ausgelassen'}</b><div>Keine Punkte für dich.</div></div>`);
+  else parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von ${R.R} Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
+  const its=(R.items||[]).concat(R.items2||[]);
+  if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
+  if(R.season){const S=R.season;
+    parts.push(`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank+' von 32'}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`);}
+  return parts.join('')+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
+}
+/* Seite einer Rangliste */
+function ssnRankPage(run){
+  const st=tsStand(run),done=run.ev.length;
+  const rows=st.map(x=>`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=8&&done>=1?' · Finalplatz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`).join('');
+  return `<div class="rules">Stand nach ${done} von 8 Events. Die besten acht spielen das Tour-Finale.</div><div class="glist">${rows}</div>`;
+}
+/* Seite eines Events (e = 0..7) oder des Finales (e = 8) */
+function ssnEventPage(run,e){
+  const ev=e===8?TS_FIN:TS_EV[e],D=TS_D[run.d],done=e<run.ev.length,curE=e===run.ev.length&&!run.f&&e<8,finNow=e===8&&!!run.f;
+  const st=tsStand(run),me=st.find(x=>x.you);
+  const fmtL=`${ev.m} · ${ev.d?'Double-Out':'Straight-Out'} · Best of ${ev.b} (ab dem Halbfinale +2)`;
+  let out=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(ev.n)}</b>${e<8?' · Event '+(e+1)+' von 8':' · Finale der Saison'}<br>${fmtL}</div>`;
+  const info=[];
+  if(e<8){
+    info.push(['Teilnehmer',ev.f===32?'Alle 32':ev.f+' (Rang 1 bis '+ev.f+')']);
+    if(ev.pl) info.push(['Ersatzturnier','Plätze '+(ev.f+1)+' bis '+(ev.f+TS_PLN)+', '+Math.round(TS_PLATE*100)+' % der Punkte und Coins']);
+    info.push(['Punkte für den Sieg',ev.p]);
+  } else { info.push(['Teilnehmer','Die besten 8 der Rangliste']);info.push(['Belohnung','Tour-Sieg, Pokal und Saisonbonus']); }
+  out+=`<div class="glist">${info.map(r=>`<div class="grow"><span class="gm">${r[0]}</span><span class="gd">${r[1]}</span></div>`).join('')}</div>`;
+  if(done){
+    const code=run.ev[e],plate=code>=10,won=code<0?0:(plate?code-10:code);
+    const c=tsCalc(run,e+1),d=c.det[e]||{},br=plate?d.plate:d.main;
+    if(code<0) out+=`<div class="cres"><b>Du hast dieses Event nicht gespielt</b><div>Keine Punkte.</div></div>`;
+    else out+=`<div class="cres ${won>=br.R?'win':''}"><b>Dein Ergebnis: ${tsStage(br.R,won)}${plate?' im Ersatzturnier':''}</b><div>${won} von ${br.R} Runden gewonnen · +${Math.round(br.base*tsFr(br.R,won))} Punkte</div></div>`;
+    [['Hauptturnier',d.main],['Ersatzturnier',d.plate]].forEach(([t,x])=>{
+      if(!x) return;
+      const top=x.ids.slice().sort((a,b)=>x.won[b]-x.won[a]).slice(0,4);
+      out+=`<h2>${t}: Platzierungen</h2><div class="glist">${top.map(id=>`<div class="grow ${id==='you'?'w':''}"><span class="gm">${id==='you'?'Du':esc(c.rv[id].name)}</span><span class="gd">${tsStage(x.R,x.won[id])}</span></div>`).join('')}</div>`;
+    });
+  } else if(curE||finNow){
+    const cur=tsCurrent(run);
+    if(cur.out) out+=`<div class="cres"><b>Du bist nicht qualifiziert</b><div>Du stehst auf Platz ${cur.yr}. Hier dürfen nur Rang 1 bis ${cur.ev.f} starten${cur.ev.pl?', im Ersatzturnier (Plätze '+(cur.ev.f+1)+' bis '+(cur.ev.f+TS_PLN)+') auch nicht':''}.</div></div>
+      <button class="primary" data-act="ssn-skip">Weiter zum nächsten Event</button>`;
+    else {
+      const mc=tsCfg(cur);
+      const head=cur.fin?'Tour-Finale':cur.plate?'Ersatzturnier: Du bist Platz '+cur.yr+' und im Hauptturnier nicht dabei':(cur.ev.f<32?'Du bist mit Platz '+cur.yr+' qualifiziert':'Alle 32 spielen mit');
+      out+=`<div class="cres"><b>${esc(head)}</b><div>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${mc.mode} · ${mc.doubleOut?'Double-Out':'Straight-Out'} · Best of ${mc.legsBo}${cur.r>0?'<br>Bisher '+cur.r+' Runde'+(cur.r>1?'n':'')+' gewonnen':''}</div></div>
+      <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':cur.plate?'Ersatzturnier spielen':'Event starten'):'Nächste Runde spielen'}</button>
+      ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}`;
+    }
+  } else {
+    const need=e<8&&ev.f<32?`Dafür musst du in der Rangliste unter den ersten ${ev.f} stehen. Aktuell bist du auf Platz ${me.rank}.`:e<8?'Hier spielen alle mit.':`Dafür musst du nach den 8 Events unter den ersten 8 stehen. Aktuell bist du auf Platz ${me.rank}.`;
+    out+=`<div class="cres"><b>Noch nicht dran</b><div>${need} Spiele zuerst die Events davor.</div></div>`;
+  }
+  return out;
 }
 function renderSsn(){
   const u=charUser();
   if(!u){root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}<div class="rules">Lege zuerst einen Spieler an, damit Fortschritt und Belohnungen gespeichert werden.</div></div>`;return;}
-  const ts=tsOf(u),run=ts.run,R=ui.ssnRes;
+  const ts=tsOf(u),run=ts.run;
   const itemChips=d=>TOUR_ITEMS.filter(x=>x.td===d).map(x=>`<span class="crew" style="--rc:${RAR[x.r][1]}">${itemOwned(u.bp,x.id)?'✔ ':''}${esc(x.n)}</span>`).join('');
-  let resHtml='';
-  if(R){
-    const parts=[];
-    if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ${R.out?'ohne dich':'ausgelassen'}</b><div>Keine Punkte für dich.</div></div>`);
-    else parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von ${R.R} Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
-    const its=(R.items||[]).concat(R.items2||[]);
-    if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
-    if(R.season){const S=R.season;
-      parts.push(`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank+' von 32'}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`);}
-    resHtml=parts.join('')+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
-  }
-  let body='';
+  const resHtml=ssnResultHtml();
   if(!run){
     const sumP=TS_EV.reduce((a,e)=>a+e.p/100,0);
-    body=`<div class="rules">Eine Saison hat 8 Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
+    const body=`<div class="rules xpl">Eine Saison hat 8 Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
     TS_D.map((D,i)=>{
       const e=ts.d[i],rep=e.n>=1,max=Math.round(D.coins*(sumP+tsRankF(1)+2));
       return `<div class="ssd" style="--rc:${D.c}"><div class="ssh"><b>${esc(D.n)}</b><span style="color:${D.c}">${'★'.repeat(i+1)}${'☆'.repeat(4-i)}</span></div><small>${esc(D.t)}</small>
       <div class="ssr">${rep?`✔ ${e.n}× abgeschlossen${e.t?' · '+e.t+'× Tour-Sieger':''}${e.b?' · bester Platz '+e.b:''} · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Erster Abschluss: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile`}</div>
       <div>${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
     }).join('');
-  } else {
-    const D=TS_D[run.d],st=tsStand(run),done=run.ev.length;
-    const cur=tsCurrent(run),me=st.find(x=>x.you);
-    const shown=ui.ssnAll?st:st.filter(x=>x.rank<=8||Math.abs(x.rank-me.rank)<=1);
-    let rows='',last=0;
-    shown.forEach(x=>{
-      if(x.rank-last>1) rows+=`<div class="sline" style="text-align:center">⋮</div>`;
-      last=x.rank;
-      rows+=`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=8&&done>=1?' · Finalplatz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`;
-    });
-    let panel;
-    if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
-    else if(cur.out) panel=`<div class="rules"><b>${esc(cur.ev.n)}</b> · Event ${cur.e+1} von 8<br>${cur.ev.f} Teilnehmer: nur Rang 1 bis ${cur.ev.f} dürfen starten. Du stehst auf Platz ${cur.yr} und bist nicht qualifiziert${cur.ev.pl?', für das Ersatzturnier (Plätze '+(cur.ev.f+1)+' bis '+(cur.ev.f+TS_PLN)+') aber auch nicht':''}.</div>
-      <button class="primary" data-act="ssn-skip">Weiter zum nächsten Event</button>
-      <button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-abort">Saison abbrechen</button>`;
-    else {
-      const mc=tsCfg(cur),fmtL=`${mc.mode} · ${mc.doubleOut?'Double-Out':'Straight-Out'} · Best of ${mc.legsBo}`;
-      const n=cur.fin?8:cur.plate?TS_PLN:cur.ev.f;
-      const head=cur.fin?`<b>${esc(cur.ev.n)}</b> · die besten 8`:cur.plate?`<b>${esc(cur.ev.n)}: Ersatzturnier</b> · Event ${cur.e+1} von 8<br>Du bist Platz ${cur.yr} und für das Hauptturnier (Rang 1 bis ${cur.ev.f}) nicht qualifiziert. Im Ersatzturnier spielen die Plätze ${cur.ev.f+1} bis ${cur.ev.f+TS_PLN}, es gibt nur ${Math.round(TS_PLATE*100)} % der Punkte und Coins.`:`<b>${esc(cur.ev.n)}</b> · Event ${cur.e+1} von 8 · ${n} Teilnehmer<br>${cur.ev.f<32?'Du bist mit Platz '+cur.yr+' qualifiziert.':'Alle 32 spielen mit.'}`;
-      panel=`<div class="rules">${head}<br>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${fmtL}</div>
-      <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':cur.plate?'Ersatzturnier spielen':'Event starten'):'Nächste Runde spielen'}</button>
-      ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}
-      <button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-abort">Saison abbrechen</button>`;
-    }
-    body=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'} · Du: Platz ${me.rank} von 32</div>
-      ${panel}<h2 style="margin-top:16px">Rangliste</h2><div class="glist">${rows}</div>
-      <button class="ghost sm" style="margin-top:8px" data-act="ssn-all">${ui.ssnAll?'Nur die Spitze zeigen':'Alle 32 anzeigen'}</button>`;
+    root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
+    return;
   }
-  root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
+  const D=TS_D[run.d],done=run.ev.length,v=ui.ssnView||'hub';
+  let view=v;
+  if(view==='fin'&&!(run.f||done>=8)) view='hub';
+  if(/^ev\d$/.test(view)&&+view.slice(2)>7) view='hub';
+  if(view==='rank'){
+    root.innerHTML=`<div class="wrap">${hdr('Rangliste','ssn-hub')}${resHtml}${ssnRankPage(run)}</div>`;return;
+  }
+  if(/^ev\d$/.test(view)||view==='fin'){
+    const e=view==='fin'?8:+view.slice(2),ev=e===8?TS_FIN:TS_EV[e];
+    root.innerHTML=`<div class="wrap">${hdr(ev.n,'ssn-hub')}${resHtml}${ssnEventPage(run,e)}</div>`;return;
+  }
+  /* Übersicht */
+  const st=tsStand(run),me=st.find(x=>x.you);
+  const evRow=(e)=>{
+    const ev=e===8?TS_FIN:TS_EV[e];
+    let tag;
+    if(e<done){const c=run.ev[e];tag=c<0?'nicht gespielt':(c>=10?'Ersatzturnier · '+tsStage(4,c-10):tsStage(rnOf(ev.f),c));}
+    else if(e===8){tag=run.f?'Jetzt dran':'Top 8 der Rangliste';}
+    else if(e===done&&!run.f) tag='Jetzt dran';
+    else tag=ev.f===32?'Alle 32':'Rang 1 bis '+ev.f;
+    const cur=(e===done&&!run.f&&e<8)||(e===8&&run.f);
+    const size=e===8?8:ev.f;
+    return `<button class="mrow ${cur?'on':''}" data-act="ssn-view" data-v="${e===8?'fin':'ev'+e}"><span class="mn">${e<done?'✔ ':''}${esc(ev.n)}</span><span class="mx">${size} Teilnehmer · ${esc(tag)}</span><span class="mc">›</span></button>`;
+  };
+  let panel='';
+  if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
+  const evs=[0,1,2,3,4,5,6,7].map(evRow).join('');
+  root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}
+    <div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'}</div>
+    ${panel}
+    <button class="mrow" data-act="ssn-view" data-v="rank"><span class="mn">Rangliste</span><span class="mx">Du: Platz ${me.rank} von 32 · ${me.pts} Punkte</span><span class="mc">›</span></button>
+    <h2>Events</h2>${evs}
+    <h2>Finale</h2>${evRow(8)}
+    <button class="ghost" style="width:100%;margin-top:14px" data-act="ssn-abort">Saison abbrechen</button></div>`;
 }
-
 const TAB_SCREENS=['ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
 const TAB_OF=s=>({ssn:'ssn',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
 const TAB_ICON={
@@ -3887,7 +3946,7 @@ function renderH100(){
       <div class="chips" style="margin:16px 0 8px"><button class="chip ${H100.tab==='day'?'on':''}" data-act="h100-tab" data-v="day">Heute</button><button class="chip ${H100.tab==='month'?'on':''}" data-act="h100-tab" data-v="month">Monatswertung</button><button class="chip sm" data-act="h100-reload" aria-label="Aktualisieren">↻</button></div>
       ${h100Board(st)}
       <h2>So funktioniert es</h2>
-      <div class="rules">Jeden Tag gibt es eine Aufgabe, die für alle gleich ist. Du kannst jeden Tag zwischen ${esc(st.opens_txt)} und ${esc(st.closes_txt)} Uhr starten, wann du willst. Ab dem Start hast du eine Stunde am Stück Zeit. Wer am Tag am besten ist, bekommt 100 Punkte, der Zweite 99, der Dritte 98 und so weiter. Die Tagespunkte zählen für die Monatswertung. Wer am Monatsende vorne liegt, bekommt Belohnungen für den Charakter: Platz 1 den Lorbeerkranz und die Goldene 100, Platz 1 bis 3 die Siegermedaille. Der Server prüft jedes Ergebnis auf Plausibilität.</div>`;
+      <div class="rules xpl">Jeden Tag gibt es eine Aufgabe, die für alle gleich ist. Du kannst jeden Tag zwischen ${esc(st.opens_txt)} und ${esc(st.closes_txt)} Uhr starten, wann du willst. Ab dem Start hast du eine Stunde am Stück Zeit. Wer am Tag am besten ist, bekommt 100 Punkte, der Zweite 99, der Dritte 98 und so weiter. Die Tagespunkte zählen für die Monatswertung. Wer am Monatsende vorne liegt, bekommt Belohnungen für den Charakter: Platz 1 den Lorbeerkranz und die Goldene 100, Platz 1 bis 3 die Siegermedaille. Der Server prüft jedes Ergebnis auf Plausibilität.</div>`;
   }
   root.innerHTML=`<div class="wrap">${hdr('The 100')}${body}</div>`;
 }
@@ -3913,7 +3972,7 @@ function renderH100Play(){
       ${run.err?`<div class="err" style="margin-top:10px">${esc(run.err)}</div>${run.fatal?`<button class="ghost" data-act="h100-leave" style="margin-top:8px">Zurück</button>`:done?`<button class="primary" data-act="h100-send">Erneut senden</button>`:''}`:''}
     </div>
     ${!done&&n>0&&!H100.busy?`<button class="ghost" data-act="h100-undo" style="margin-top:10px">Letzte Eingabe zurücknehmen</button>`:''}
-    <div class="note" style="text-align:left">Dein Versuch dauert ab dem Start eine Stunde am Stück. Du kannst die App zwischendurch verlassen und mit „Versuch fortsetzen“ weitermachen, die Zeit läuft aber weiter.</div></div>`;
+    <div class="note xpl" style="text-align:left">Dein Versuch dauert ab dem Start eine Stunde am Stück. Du kannst die App zwischendurch verlassen und mit „Versuch fortsetzen“ weitermachen, die Zeit läuft aber weiter.</div></div>`;
 }
 
 function renderHome(){
@@ -4024,7 +4083,7 @@ function renderCareer(){
     ${run}
     ${storyPanel(car)}
     ${car.log.length?`<div class="rules">Zuletzt: ${car.log.slice(0,3).map(l=>`${l.win?'Sieg':'Niederlage'} gegen ${esc(l.opp)} (${esc(CAR_T[l.tid].n)}, ${esc(carRoundName(CAR_T[l.tid],l.r))})`).join(' · ')}</div>`:''}
-    <div class="rules">Du beginnst als Hobbyspieler zu Hause und spielst dich Turnier für Turnier bis zur Weltmeisterschaft hoch. Jedes Turnier ist ein K.-o.-System: Wer verliert, ist raus. Für gute Platzierungen gibt es Rangpunkte, Coins und besondere Kleidung. Turniere kannst du beliebig oft wiederholen.</div>
+    <div class="rules xpl">Du beginnst als Hobbyspieler zu Hause und spielst dich Turnier für Turnier bis zur Weltmeisterschaft hoch. Jedes Turnier ist ein K.-o.-System: Wer verliert, ist raus. Für gute Platzierungen gibt es Rangpunkte, Coins und besondere Kleidung. Turniere kannst du beliebig oft wiederholen.</div>
     ${tiers}</div>`;
 }
 function renderCarTour(){
@@ -4078,12 +4137,15 @@ function renderSettings(){
   const vopts=`<option value="">Automatisch (beste Stimme)</option>`+vs.map(v=>`<option value="${esc(v.name)}" ${c.callVoice===v.name?'selected':''}>${esc(v.name)}${v.localService===false?' (online)':''}</option>`).join('');
   const cur=pickVoice(lang);
   root.innerHTML=`<div class="wrap">${hdr('Einstellungen','go-me')}${banner()}
+    <h2>Erklärungen</h2>
+    <label class="chk"><input type="checkbox" data-opt="help" ${c.help!==false?'checked':''}> Erklärungen und Beschreibungen anzeigen</label>
+    <div class="uhint">Ausgeschaltet blendet die App alle Beschreibungstexte, Spielregeln und Hinweise aus. Zahlen, Ergebnisse und Fehlermeldungen bleiben sichtbar.</div>
     <h2>Spielhilfen</h2>
     <label class="chk"><input type="checkbox" data-opt="hints" ${c.hints!==false?'checked':''}> Checkout-Vorschläge anzeigen</label>
     ${c.hints!==false?`<label class="chk"><input type="checkbox" data-opt="hintsPersonal" ${c.hintsPersonal?'checked':''}> Alternativen nach meiner Doppelquote sortieren</label>
     <div class="slabel">Anzahl der Vorschläge</div>
     <div class="chips">${[1,2,3].map(n=>`<button class="chip ${(c.hintsN||2)===n?'on':''}" data-act="hintsn" data-v="${n}">${n}</button>`).join('')}</div>
-    <div class="rules" style="margin-top:8px">Bei „nach meiner Doppelquote“ nutzt die App deine Treffer aus dem Doppel-Training und aus Spielen: Wege über Doppel, die du oft triffst, stehen zuerst. Ohne genug Daten gilt die Standardreihenfolge.</div>`:''}
+    <div class="rules xpl" style="margin-top:8px">Bei „nach meiner Doppelquote“ nutzt die App deine Treffer aus dem Doppel-Training und aus Spielen: Wege über Doppel, die du oft triffst, stehen zuerst. Ohne genug Daten gilt die Standardreihenfolge.</div>`:''}
 
     <h2>Ansage (Master Caller)</h2>
     <label class="chk"><input type="checkbox" data-opt="caller" ${c.caller?'checked':''}> Master Caller (Punkte werden angesagt)</label>
@@ -4093,18 +4155,18 @@ function renderSettings(){
     <div class="chips"><button class="chip ${c.lang==='de'?'on':''}" data-act="clang" data-v="de">Deutsch</button><button class="chip ${c.lang==='en'?'on':''}" data-act="clang" data-v="en">English</button></div>
     <div class="slabel" style="margin-top:14px">Stimme</div>
     <select data-callvoice aria-label="Stimme">${vopts}</select>
-    <div class="uhint">${SPK.ok?(vs.length?`Aktuell: <b>${esc(cur?cur.name:'Standard')}</b>. Die App wählt automatisch die natürlichste Stimme deines Geräts.`:'Dein Gerät hat keine Stimme für diese Sprache gemeldet.'):'Dieser Browser hat keine Sprachausgabe.'}</div>
+    <div class="uhint xpl">${SPK.ok?(vs.length?`Aktuell: <b>${esc(cur?cur.name:'Standard')}</b>. Die App wählt automatisch die natürlichste Stimme deines Geräts.`:'Dein Gerät hat keine Stimme für diese Sprache gemeldet.'):'Dieser Browser hat keine Sprachausgabe.'}</div>
     <div class="slabel" style="margin-top:14px">Tempo: ${(+c.callRate||1).toFixed(2)}</div>
     <input type="range" min="0.7" max="1.3" step="0.05" value="${+c.callRate||1}" data-callrate aria-label="Tempo">
     <div class="slabel" style="margin-top:10px">Tonhöhe: ${(+c.callPitch||1).toFixed(2)}</div>
     <input type="range" min="0.7" max="1.3" step="0.05" value="${+c.callPitch||1}" data-callpitch aria-label="Tonhöhe">
     <div class="row" style="margin-top:12px"><button class="ghost" data-act="ctest">🔊 Stimme testen</button><button class="ghost" data-act="vreset">Zurücksetzen</button></div>
-    <div class="rules" style="margin-top:10px">Bessere Stimmen: Am Computer in Edge die „Natural“-Stimmen von Microsoft (online). Auf dem iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen eine „Erweitert“- oder „Premium“-Stimme laden. Auf Android in den Einstellungen für Text-to-Speech Stimmendaten von Google installieren.</div>
+    <div class="rules xpl" style="margin-top:10px">Bessere Stimmen: Am Computer in Edge die „Natural“-Stimmen von Microsoft (online). Auf dem iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen eine „Erweitert“- oder „Premium“-Stimme laden. Auf Android in den Einstellungen für Text-to-Speech Stimmendaten von Google installieren.</div>
 
     <h2>Spracheingabe (Würfe ansagen)</h2>
     <div class="chips"><button class="chip ${c.voice==='offline'?'':'on'}" data-act="voice" data-v="browser">Browser (online)</button><button class="chip ${c.voice==='offline'?'on':''}" data-act="voice" data-v="offline">Offline (auf dem Gerät)</button></div>
-    ${c.voice==='offline'?`<div class="rules" style="margin-top:8px">${offAvail()?'Die Erkennung läuft komplett auf dem Gerät, ohne Internet. Dafür muss einmal das Sprachmodell (ca. 45 MB) geladen werden, am besten im WLAN.':'Dieser Browser unterstützt die Offline-Erkennung nicht.'}<br><b>Status:</b> ${OFFV.state==='ready'?'Modell bereit ✔':OFFV.state==='loading'?'Modell wird geladen …':OFFV.state==='error'?esc(OFFV.err):'noch nicht geladen'}</div>${offAvail()&&OFFV.state!=='ready'&&OFFV.state!=='loading'?`<button class="ghost" style="margin-top:6px" data-act="off-load">Modell jetzt laden</button>`:''}<label class="chk" style="margin-top:8px"><input type="checkbox" data-opt="voiceStrict" ${c.voiceStrict?'checked':''}> Nur Dartbegriffe erkennen (genauer bei Zahlen)</label>`:''}
-    <div class="rules" style="margin-top:8px">Im Spiel startest du die Spracheingabe oben mit 🎤, z. B. „Triple zwanzig“, „Doppel sechzehn“, „Bull“, „daneben“, „zurück“. Die Kamera erreichst du im Spiel unten über 📷. Beides braucht den Zugriff auf Mikrofon bzw. Kamera und läuft nur auf einer https-Adresse. Sprachausgabe: ${SPK.ok?'verfügbar':'nicht verfügbar'} · Spracherkennung im Browser: ${SRC?'verfügbar':'nicht verfügbar'}.</div>
+    ${c.voice==='offline'?`<div class="rules xpl" style="margin-top:8px">${offAvail()?'Die Erkennung läuft komplett auf dem Gerät, ohne Internet. Dafür muss einmal das Sprachmodell (ca. 45 MB) geladen werden, am besten im WLAN.':'Dieser Browser unterstützt die Offline-Erkennung nicht.'}<br><b>Status:</b> ${OFFV.state==='ready'?'Modell bereit ✔':OFFV.state==='loading'?'Modell wird geladen …':OFFV.state==='error'?esc(OFFV.err):'noch nicht geladen'}</div>${offAvail()&&OFFV.state!=='ready'&&OFFV.state!=='loading'?`<button class="ghost" style="margin-top:6px" data-act="off-load">Modell jetzt laden</button>`:''}<label class="chk" style="margin-top:8px"><input type="checkbox" data-opt="voiceStrict" ${c.voiceStrict?'checked':''}> Nur Dartbegriffe erkennen (genauer bei Zahlen)</label>`:''}
+    <div class="rules xpl" style="margin-top:8px">Im Spiel startest du die Spracheingabe oben mit 🎤, z. B. „Triple zwanzig“, „Doppel sechzehn“, „Bull“, „daneben“, „zurück“. Die Kamera erreichst du im Spiel unten über 📷. Beides braucht den Zugriff auf Mikrofon bzw. Kamera und läuft nur auf einer https-Adresse. Sprachausgabe: ${SPK.ok?'verfügbar':'nicht verfügbar'} · Spracherkennung im Browser: ${SRC?'verfügbar':'nicht verfügbar'}.</div>
 
     <h2>Design</h2>
     <div class="themes">${THEMES.map(([k,n,a,b])=>`<button class="theme ${themeOf(c.theme)===k?'on':''}" data-act="theme" data-v="${k}"><span class="sw" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></span>${n}</button>`).join('')}</div>
@@ -4128,12 +4190,12 @@ function renderAccount(){
       <button class="primary" data-act="cfg-save">Server verbinden</button>${msgs}</details>`;
   } else if(!ACC.token){
     const reg=ACC.tab==='register';
-    body=`<div class="rules">Mit einem Konto wird deine Statistik online gespeichert, du kannst bei „The 100“ mitmachen und von jedem Gerät aus weiterspielen.</div>
+    body=`<div class="rules xpl">Mit einem Konto wird deine Statistik online gespeichert, du kannst bei „The 100“ mitmachen und von jedem Gerät aus weiterspielen.</div>
       <div class="accsw"><button class="${reg?'':'on'}" data-act="acc-tab" data-v="login"><b>Ich habe ein Konto</b><small>Anmelden</small></button><button class="${reg?'on':''}" data-act="acc-tab" data-v="register"><b>Ich bin neu</b><small>Konto erstellen</small></button></div>
       ${reg?`<ol class="steps"><li>Wähle einen Namen. Den sehen andere Spieler.</li><li>Wähle eine PIN aus 6 Ziffern und merke sie dir.</li><li>Tippe auf „Konto erstellen“. Du bist danach sofort angemeldet.</li></ol>`:`<ol class="steps"><li>Gib den Namen deines Kontos ein.</li><li>Gib deine PIN aus 6 Ziffern ein.</li><li>Tippe auf „Anmelden“.</li></ol>`}
       ${inp('name2','Name (2 bis 16 Zeichen)','text','maxlength="16"')}${pin('pin','PIN (6 Ziffern)')}${reg?pin('pin2','PIN wiederholen'):''}
       <button class="primary" data-act="${reg?'acc-register':'acc-login'}" ${ACC.busy?'disabled':''}>${ACC.busy?'Bitte warten …':reg?'Konto erstellen':'Anmelden'}</button>${msgs}
-      <div class="rules" style="margin-top:12px">${reg?'Die PIN wird nur als Hash gespeichert. Bei Verlust kann ein Administrator sie zurücksetzen.':'Nach 5 falschen PINs ist das Konto für 15 Minuten gesperrt.'}</div>
+      <div class="rules xpl" style="margin-top:12px">${reg?'Die PIN wird nur als Hash gespeichert. Bei Verlust kann ein Administrator sie zurücksetzen.':'Nach 5 falschen PINs ist das Konto für 15 Minuten gesperrt.'}</div>
       <details class="adv" style="margin-top:12px"><summary>Server-Verbindung</summary><button class="ghost sm" style="margin-top:8px" data-act="cfg-clear">Server-Verbindung entfernen</button></details>`;
   } else {
     const u=STORE.users.find(x=>x.cid===ACC.id),others=STORE.users.filter(x=>x.cid&&x.cid!==ACC.id&&x.ctok);
@@ -4142,8 +4204,8 @@ function renderAccount(){
       <div class="row" style="margin-top:10px"><button class="ghost" data-act="acc-pub" data-v="${ACC.pub?0:1}" ${ACC.busy?'disabled':''}>${ACC.pub?'Auf privat stellen':'Öffentlich machen'}</button><button class="ghost" data-act="acc-sync" ${ACC.busy?'disabled':''}>Jetzt synchronisieren</button></div></div>
       ${msgs}
       <h2>Weitere Spieler an diesem Gerät</h2>
-      <div class="rules">Wenn ein Freund mit eigenem Konto an deinem Handy mitspielt, melde sein Konto hier an. Seine Würfe zählen dann für seine eigene Statistik. Du kannst ihn auch direkt im Spiel beim Spieler auswählen („Mit Konto anmelden …“).</div>
-      ${others.map(x=>`<div class="ucard" style="margin-top:8px"><div class="uhead"><b>👤 ${esc(x.name)}</b><div class="btns"><button class="ghost sm" data-act="acc-unlink" data-v="${esc(x.id)}">Abmelden</button></div></div></div>`).join('')}
+      <div class="rules xpl">Wenn ein Freund mit eigenem Konto an deinem Handy mitspielt, melde sein Konto hier an. Seine Würfe zählen dann für seine eigene Statistik. Du kannst ihn auch direkt im Spiel beim Spieler auswählen („Mit Konto anmelden …“).</div>
+      ${others.map(x=>`<div class="ucard" style="margin-top:8px"><div class="uhead"><b>👤 ${esc(x.name)}</b><div class="btns"><button class="ghost sm" data-act="acc-unlink" data-v="${esc(x.id)}">Entfernen</button></div></div>${ui.unlinkAsk===x.id?`<div class="cres" style="margin-top:8px"><b>${esc(x.name)} von diesem Gerät entfernen?</b><div>Statistik, Spiele und Charakter dieses Spielers werden auf diesem Gerät gelöscht. Auf dem Server bleibt das Konto erhalten, er kann sich später wieder anmelden.</div></div><div class="row"><button class="ghost" data-act="acc-unlink-no">Abbrechen</button><button class="next" data-act="acc-unlink-yes">Entfernen</button></div>`:''}</div>`).join('')}
       <button class="ghost" style="margin-top:8px" data-act="aa-open">＋ Weiteres Konto anmelden</button>
       ${ACC.admin?`<h2>Administration</h2><button class="primary" data-act="go-admin">Admin-Bereich öffnen</button>`:''}
       <h2>Letzte Spiele</h2>${gamesList(u?u.games:[])}
@@ -4193,7 +4255,7 @@ function renderAdmin(){
   let modal='';
   if(ADM.ask){const p=(ADM.list||[]).find(x=>x.id===ADM.ask[0]),k=ADM_ACT[ADM.ask[1]];modal=`<div class="modal"><div class="card"><h2>${esc(k[1])}?</h2><p style="color:var(--muted);margin:0 0 14px"><b>${esc(p?p.name:'')}</b><br>${esc(k[2])}</p><div class="row"><button class="ghost" data-act="adm-no">Abbrechen</button><button class="next" data-act="adm-yes">Ja, ausführen</button></div></div></div>`;}
   root.innerHTML=`<div class="wrap">${hdr('Administration','go-account',`<button class="ghost sm" data-act="adm-reload">↻</button>`)}
-    <div class="rules">Hier siehst du alle Konten, auch private. Auffällige Werte stehen oben. Gelöscht wird erst nach deiner Bestätigung.</div>
+    <div class="rules xpl">Hier siehst du alle Konten, auch private. Auffällige Werte stehen oben. Gelöscht wird erst nach deiner Bestätigung.</div>
     <div class="newrow" style="margin:10px 0"><input type="search" data-adm="q" placeholder="Name suchen" value="${esc(ADM.q)}" autocomplete="off"><button class="ghost" data-act="adm-reload">Suchen</button></div>
     ${ADM.err?`<div class="err" style="margin-bottom:8px">${esc(ADM.err)}</div>`:''}${ADM.msg?`<div class="okmsg" style="margin-bottom:8px">${esc(ADM.msg)}</div>`:''}
     ${ADM.list===null||ADM.loading?`<div class="note">Wird geladen …</div>`:rows.length?rows.map(card).join(''):`<div class="note">Keine Konten gefunden.</div>`}${modal}</div>`;
@@ -4236,7 +4298,7 @@ function renderSetup(){
     <label class="chk"><input type="checkbox" data-opt="doubleOut" ${c.doubleOut?'checked':''}> Double-Out (Finish mit Doppel)</label>
     <label class="chk"><input type="checkbox" data-opt="doubleIn" ${c.doubleIn?'checked':''}> Double-In (Start mit Doppel)</label>`;
   else if(is121(c.mode)) opts=`
-    <div class="rules">Startziel 121. Pro Versuch hast du 3 Aufnahmen (9 Darts) für ein Double-Out-Finish. Geschafft: Ziel +1. Nicht geschafft: ${c.easy?'nur eine Zahl zurück (z. B. 124 → 123, nie unter 121)':'zurück auf 121'}. Gewertet wird das höchste geschaffte Ziel.</div>
+    <div class="rules xpl">Startziel 121. Pro Versuch hast du 3 Aufnahmen (9 Darts) für ein Double-Out-Finish. Geschafft: Ziel +1. Nicht geschafft: ${c.easy?'nur eine Zahl zurück (z. B. 124 → 123, nie unter 121)':'zurück auf 121'}. Gewertet wird das höchste geschaffte Ziel.</div>
     <div class="slabel" style="margin:8px 0 6px">Variante</div>
     <div class="chips"><button class="chip ${c.easy?'':'on'}" data-act="easy" data-v="0">Klassisch</button><button class="chip ${c.easy?'on':''}" data-act="easy" data-v="1">Easy</button></div>
     <div class="slabel" style="margin:12px 0 6px">Versuche pro Spieler</div>
@@ -4244,11 +4306,11 @@ function renderSetup(){
   else if(c.mode==='clock') opts=`
     <label class="chk"><input type="checkbox" data-opt="skip" ${c.skip?'checked':''}> Doppel/Triple überspringen Zahlen</label>`;
   else if(c.mode==='high') opts=`
-    <div class="rules">Jeder wirft die gewählte Zahl an Runden mit je 3 Darts. Alle Punkte (Single, Double, Triple, Bull) werden addiert, die höchste Summe gewinnt. Maximal 180 pro Runde.</div>
+    <div class="rules xpl">Jeder wirft die gewählte Zahl an Runden mit je 3 Darts. Alle Punkte (Single, Double, Triple, Bull) werden addiert, die höchste Summe gewinnt. Maximal 180 pro Runde.</div>
     <div class="slabel" style="margin:8px 0 6px">Runden</div>
     <div class="chips">${[5,10,15,20].map(n=>`<button class="chip ${c.rounds===n?'on':''}" data-act="rounds" data-v="${n}">${n}</button>`).join('')}</div>`;
   else if(c.mode==='killer') opts=`
-    <div class="rules">Jeder wirft einen Dart, die getroffene Zahl (1–20) ist seine. Wer das Doppel der eigenen Zahl trifft, wird Killer. Killer nehmen mit einem Doppel auf die Zahl eines Gegners ein Leben. Wer alle Leben verliert, scheidet aus, der letzte Überlebende gewinnt.</div>
+    <div class="rules xpl">Jeder wirft einen Dart, die getroffene Zahl (1–20) ist seine. Wer das Doppel der eigenen Zahl trifft, wird Killer. Killer nehmen mit einem Doppel auf die Zahl eines Gegners ein Leben. Wer alle Leben verliert, scheidet aus, der letzte Überlebende gewinnt.</div>
     <div class="slabel" style="margin:8px 0 6px">Leben</div>
     <div class="chips">${[3,5,7].map(n=>`<button class="chip ${c.lives===n?'on':''}" data-act="lives" data-v="${n}">${n}</button>`).join('')}</div>`;
   if(!is121(c.mode)&&c.mode!=='high') format=`<h2>Spielformat</h2>
@@ -4256,11 +4318,11 @@ function renderSetup(){
     <div class="chips">${[1,3,5,7,9,11].map(n=>`<button class="chip ${c.legsBo===n?'on':''}" data-act="legsbo" data-v="${n}">${n}</button>`).join('')}</div>
     <div class="slabel" style="margin-top:12px">Sätze (Best of)</div>
     <div class="chips">${[0,3,5,7].map(n=>`<button class="chip ${c.setsBo===n?'on':''}" data-act="setsbo" data-v="${n}">${n?n:'Aus'}</button>`).join('')}</div>
-    <div class="rules" style="margin-top:8px">${formatText(c)}</div>`;
+    <div class="rules xpl" style="margin-top:8px">${formatText(c)}</div>`;
   root.innerHTML=`<div class="wrap">
     ${hdr(esc(MODE_NAMES[c.mode]),'go-modes')}
     ${banner()}${NET.err?`<div class="banner">${esc(NET.err)}</div>`:''}
-    <div class="rules">${MODE_INFO[c.mode][1]}.</div>
+    <div class="rules xpl">${MODE_INFO[c.mode][1]}.</div>
     ${opts?`<h2>Regeln</h2>${opts}`:''}
     ${format}
     <h2>Ablauf</h2>
@@ -4268,7 +4330,7 @@ function renderSetup(){
     <label class="chk"><input type="checkbox" data-opt="auto" ${c.auto?'checked':''}> Automatisch zum nächsten Spieler wechseln</label>
     <h2>Spieler</h2><div class="chips" style="margin-bottom:10px">${pcs}</div>
     ${slots}
-    ${hasRemote?`<div class="note" style="text-align:left">Online-Spieler treten mit einem Raumcode bei und werfen an ihrem eigenen Board.</div>`:''}
+    ${hasRemote?`<div class="note xpl" style="text-align:left">Online-Spieler treten mit einem Raumcode bei und werfen an ihrem eigenen Board.</div>`:''}
     <div class="rules" style="margin-top:14px">Ansage: <b>${c.caller?'an':'aus'}</b> · Spracheingabe: <b>${c.voice==='offline'?'offline':'Browser'}</b> <button class="ghost sm" style="margin-left:6px" data-act="go-settings">Ändern</button></div>
     <button class="primary" data-act="${hasRemote?'host-open':'start'}">${hasRemote?'🌐 Raum erstellen':'Spiel starten'}</button>
     <button class="ghost" style="width:100%;margin-top:10px" data-act="join-open">🌐 Raum beitreten</button>
@@ -4290,7 +4352,7 @@ function favPanel(u){
     ${routes||'<div class="note" style="text-align:left">Noch keine eigenen Wege.</div>'}
     <div class="newrow"><input type="text" inputmode="numeric" data-favscore placeholder="Rest" value="${esc(ui.favScore)}" style="max-width:90px"><input type="text" data-favroute placeholder="Weg, z. B. T20 D20" value="${esc(ui.favRoute)}" autocomplete="off"><button class="ghost" data-act="favr-add" aria-label="Weg hinzufügen">＋</button></div>
     ${ui.favErr?`<div class="err">${esc(ui.favErr)}</div>`:''}
-    <div class="note" style="text-align:left">Schreibweise: T20 = Triple, D16 = Doppel, 5 = Single, Bull = 50, 25 = äußerer Bull. Die Wege in der App richten sich danach.</div>
+    <div class="note xpl" style="text-align:left">Schreibweise: T20 = Triple, D16 = Doppel, 5 = Single, Bull = 50, 25 = äußerer Bull. Die Wege in der App richten sich danach.</div>
   </div>`;
 }
 
@@ -4705,7 +4767,7 @@ function renderDbl(){
   const weak=dblWeak(u,3).map(n=>n===25?'Bull':'D'+n).join(', ');
   const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
   root.innerHTML=`<div class="wrap">${hdr('Doppel-Training','go-modes')}${users}
-    <div class="rules">Übe die Felder, mit denen du Legs beendest. Du wirfst auf dein echtes Board, tippst nach jedem Dart Treffer oder Daneben, und die App merkt sich deine Quote pro Doppel. Für jedes Training gibt es Coins.</div>
+    <div class="rules xpl">Übe die Felder, mit denen du Legs beendest. Du wirfst auf dein echtes Board, tippst nach jedem Dart Treffer oder Daneben, und die App merkt sich deine Quote pro Doppel. Für jedes Training gibt es Coins.</div>
     <h2>Training wählen</h2>
     <div class="chips"><button class="chip ${DBL.mode==='one'?'on':''}" data-act="dbl-mode" data-v="one">Ein Doppel (10 Aufnahmen)</button><button class="chip ${DBL.mode==='weak'?'on':''}" data-act="dbl-mode" data-v="weak">Meine schwächsten 5</button><button class="chip ${DBL.mode==='all'?'on':''}" data-act="dbl-mode" data-v="all">Alle der Reihe nach</button></div>
     ${DBL.mode==='one'?`<h2>Welches Doppel?</h2><div class="chips">${DBL_ALL.slice().sort((a,b)=>(a===25?21:a)-(b===25?21:b)).map(n=>`<button class="chip sm ${DBL.sel===n?'on':''}" data-act="dbl-sel" data-v="${n}">${n===25?'Bull':'D'+n}</button>`).join('')}</div>`:''}
@@ -4813,7 +4875,7 @@ function renderTourHub(){
   const list=TOURS.map(T=>`<button class="ctc" data-act="tour-open" data-v="${T.id}"><span class="ctn">${esc(T.name)}${T.done?' · beendet':''}</span><small>${T.kind==='ko'?'K.-o.-Turnier':T.dbl?'Liga mit Hin- und Rückrunde':'Liga'} · ${T.mode} · ${T.pl.length} Spieler · Best of ${T.legs}</small>${T.done?`<small>🏆 ${esc(T.pl[T.champ].n)}</small>`:''}</button>`).join('');
   const have=new Set(TS.pl.filter(p=>p.uid).map(p=>p.uid));
   root.innerHTML=`<div class="wrap">${hdr('Turniere und Ligen','go-modes')}
-    <div class="rules">Spiele mit Freunden an einem Gerät: ein K.-o.-Turnier oder eine Liga mit Tabelle. Dazu kannst du Benutzer, Gäste und Bots einladen. Die App plant alle Spiele, trägt Ergebnisse ein und zeichnet den Turniersieger aus. Für Benutzer gibt es Coins (höchstens ${SOCIAL_CAP} pro Tag aus Turnieren, Duellen und Training).</div>
+    <div class="rules xpl">Spiele mit Freunden an einem Gerät: ein K.-o.-Turnier oder eine Liga mit Tabelle. Dazu kannst du Benutzer, Gäste und Bots einladen. Die App plant alle Spiele, trägt Ergebnisse ein und zeichnet den Turniersieger aus. Für Benutzer gibt es Coins (höchstens ${SOCIAL_CAP} pro Tag aus Turnieren, Duellen und Training).</div>
     ${TOURS.length?`<h2>Deine Turniere</h2>${list}`:''}
     <h2>Neues Turnier</h2>
     <input type="text" class="txt" data-tf="name" placeholder="Name (zum Beispiel Freitagsrunde)" value="${esc(TS.name)}" maxlength="24">
@@ -4922,7 +4984,7 @@ function renderGhost(){
   const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
   const l=ghostList(u);
   root.innerHTML=`<div class="wrap">${hdr('Geist-Duell','go-modes')}${users}
-    <div class="rules">Spiele gegen dein eigenes bestes Leg. Der Geist wirft genau die Darts nach, mit denen du dein Leg gewonnen hast. Dein Geist wird automatisch gespeichert, sobald du ein Leg mit Double-Out in weniger Darts als bisher gewinnst (301, 501 oder 701). Ein Sieg gegen den Geist bringt Coins (im Rahmen des Tageslimits von ${SOCIAL_CAP}).</div>
+    <div class="rules xpl">Spiele gegen dein eigenes bestes Leg. Der Geist wirft genau die Darts nach, mit denen du dein Leg gewonnen hast. Dein Geist wird automatisch gespeichert, sobald du ein Leg mit Double-Out in weniger Darts als bisher gewinnst (301, 501 oder 701). Ein Sieg gegen den Geist bringt Coins (im Rahmen des Tageslimits von ${SOCIAL_CAP}).</div>
     ${l.length?l.map(g=>`<div class="ctc"><span class="ctn">${g.mode}: ${g.n} Darts</span><small>Ø ${ghAvg({m:g.m,n:g.n}).toFixed(1)}${g.t?' · '+dDate(g.t):''}${g.f?' · du hast begonnen':' · Gegner hat begonnen'}</small><button class="primary" style="margin-top:8px" data-act="ghost-go" data-v="${g.mode}">Gegen den Geist spielen</button></div>`).join(''):`<div class="rules">Noch kein Geist vorhanden. Gewinne ein Leg 301, 501 oder 701 mit Double-Out, am besten gegen einen Bot, dann erscheint es hier.</div>`}</div>`;
 }
 
@@ -5012,7 +5074,7 @@ function renderDuels(){
   };
   const todo=DU.list.filter(d=>d.status==='open'&&(d.phase==='record'||d.phase==='respond')),wait=DU.list.filter(d=>d.status==='open'&&d.phase==='wait'),done=DU.list.filter(d=>d.status==='done').slice(0,8);
   root.innerHTML=`<div class="wrap">${hdr('Fernduell',back)}
-    <div class="rules">Leg für Leg gegen einen anderen Spieler, zeitlich unabhängig: Du spielst ein Leg allein und wirst dabei aufgezeichnet. Dein Gegner spielt später gegen deine Aufnahme. Danach nimmt er das nächste Leg auf, und du trittst dagegen an. Wer zuerst genug Legs hat, gewinnt. Für gespielte Legs und Siege gibt es Coins (Tageslimit ${SOCIAL_CAP}). Die Ergebnisse stammen von den Geräten der Spieler.</div>
+    <div class="rules xpl">Leg für Leg gegen einen anderen Spieler, zeitlich unabhängig: Du spielst ein Leg allein und wirst dabei aufgezeichnet. Dein Gegner spielt später gegen deine Aufnahme. Danach nimmt er das nächste Leg auf, und du trittst dagegen an. Wer zuerst genug Legs hat, gewinnt. Für gespielte Legs und Siege gibt es Coins (Tageslimit ${SOCIAL_CAP}). Die Ergebnisse stammen von den Geräten der Spieler.</div>
     ${DU.msg?`<div class="cres win">${esc(DU.msg)}</div>`:''}${DU.err?`<div class="err">${esc(DU.err)}</div>`:''}
     ${q.length?`<div class="rules">${q.length} Meldung${q.length>1?'en':''} warten auf eine Verbindung. <button class="chip sm" data-act="duel-reload">Jetzt senden</button></div>`:''}
     <div class="row" style="margin-bottom:8px"><button class="ghost" data-act="duel-reload">${DU.loading?'Lädt …':'Aktualisieren'}</button></div>
@@ -5149,7 +5211,7 @@ function rpGhost(rec,li){
 function renderReplays(){
   const l=rpList();
   root.innerHTML=`<div class="wrap">${hdr('Spielwiederholung','go-stats')}
-    <div class="rules">Hier findest du deine letzten 12 Spiele (301, 501, 701) und kannst sie Aufnahme für Aufnahme nachsehen. Ein gewonnenes Leg lässt sich als Geist speichern.</div>
+    <div class="rules xpl">Hier findest du deine letzten 12 Spiele (301, 501, 701) und kannst sie Aufnahme für Aufnahme nachsehen. Ein gewonnenes Leg lässt sich als Geist speichern.</div>
     ${l.length?l.map(r=>{const w=r.winner>=0&&r.pl[r.winner]?r.pl[r.winner].n:'–';return `<button class="ctc" data-act="rp-open" data-v="${esc(r.id)}"><span class="ctn">${r.pl.map(p=>esc(p.n)).join(' gegen ')}</span><small>${r.mode} · ${r.legs.length} Leg${r.legs.length>1?'s':''} · Sieger: ${esc(w)} · ${fmtDate(r.t)}</small></button>`;}).join(''):`<div class="rules">Noch keine Wiederholung vorhanden. Spiele ein Spiel zu Ende, dann erscheint es hier.</div>`}</div>`;
 }
 function renderReplay(){
@@ -5270,7 +5332,7 @@ function renderSc(){
   const s=u.st.sc||emptyStats().sc,rate=n=>s['a'+n]?Math.round(s['t'+n]/s['a'+n]*100)+' % ('+s['t'+n]+'/'+s['a'+n]+')':'noch nicht geübt';
   const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
   root.innerHTML=`<div class="wrap">${hdr('Scoring-Training',back)}${users}
-    <div class="rules">Wirf 30 Darts (10 Aufnahmen) auf dasselbe Triple und tippe nach jedem Dart, ob du das Triple, nur das Feld, das Nachbarfeld oder gar nichts getroffen hast. Am Ende gibt es eine Auswertung mit Tipps, und die App merkt sich deine Quote.</div>
+    <div class="rules xpl">Wirf 30 Darts (10 Aufnahmen) auf dasselbe Triple und tippe nach jedem Dart, ob du das Triple, nur das Feld, das Nachbarfeld oder gar nichts getroffen hast. Am Ende gibt es eine Auswertung mit Tipps, und die App merkt sich deine Quote.</div>
     <h2>Ziel wählen</h2>
     <div class="chips">${[['20','Triple 20'],['19','Triple 19'],['18','Triple 18'],['mix','Mix 20/19/18']].map(([k,t])=>`<button class="chip ${SC.tgt===k?'on':''}" data-act="sc-tgt" data-v="${k}">${t}</button>`).join('')}</div>
     <button class="primary" data-act="sc-start">Training starten</button>
@@ -5328,7 +5390,7 @@ function renderPlan(){
   const e=planLoad(u.id),its=planItems(u);
   const users=STORE.users.length>1?`<div class="chips" style="margin-bottom:10px">${STORE.users.map(x=>`<button class="chip sm ${x.id===u.id?'on':''}" data-act="char-user" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`:'';
   root.innerHTML=`<div class="wrap">${hdr('Trainingsplan',back)}${users}
-    <div class="rules">Vier Übungen für heute, abgestimmt auf deine Statistik. Für jede gibt es ${PLAN_COINS.dbl} Coins, und wenn du alle schaffst, noch ${PLAN_BONUS} dazu. Morgen gibt es einen neuen Plan.</div>
+    <div class="rules xpl">Vier Übungen für heute, abgestimmt auf deine Statistik. Für jede gibt es ${PLAN_COINS.dbl} Coins, und wenn du alle schaffst, noch ${PLAN_BONUS} dazu. Morgen gibt es einen neuen Plan.</div>
     ${its.map(x=>{const dn=e.done.includes(x.id);return `<div class="ctc ${dn?'done':''}"><span class="ctn">${dn?'✔ ':''}${esc(x.t)}</span><small>${esc(x.d)}</small>${dn?'<small>Heute erledigt</small>':`<button class="primary" style="margin-top:8px;padding:12px" data-act="${x.act}" ${x.v?`data-v="${x.v}"`:''}>Starten</button>`}</div>`;}).join('')}
     ${e.all?'<div class="cres win">Plan für heute komplett. Bis morgen!</div>':''}
     <h2>Deine Schwächen im Überblick</h2>${planWeak(u)}</div>`;
@@ -5431,7 +5493,7 @@ function renderWk(){
     <button class="primary" data-act="wk-start">${best?'Neuen Versuch starten':'Challenge starten'}</button>
     <div class="rules" style="margin-top:12px">Dein bester Wert diese Woche: <b>${best||'–'}</b> von höchstens ${def.max}.${online?'':' Für die Rangliste brauchst du ein Konto auf dem Server (Konto-Bereich).'}</div>
     ${online?`<h2>Rangliste dieser Woche</h2><div class="row" style="margin-bottom:8px"><button class="ghost" data-act="wk-load">${WKS.busy?'Lädt …':'Aktualisieren'}</button></div>${WKS.err?`<div class="err">${esc(WKS.err)}</div>`:''}${brd?(rows||'<div class="rules">Noch niemand hat diese Woche gewertet.</div>')+(brd.mine&&!brd.rows.some(x=>x.me)?`<div class="lbrow me"><b>${brd.mine.rank}</b><span>Du</span><em>${brd.mine.score}</em></div>`:''):''}
-    <div class="rules" style="margin-top:8px">Am Ende der Woche gibt es Coins für die Plätze 1 bis 3 (150, 100, 60) und 20 Coins für jede Teilnahme.</div>`:''}</div>`;
+    <div class="rules xpl" style="margin-top:8px">Am Ende der Woche gibt es Coins für die Plätze 1 bis 3 (150, 100, 60) und 20 Coins für jede Teilnahme.</div>`:''}</div>`;
   if(online&&!brd&&!WKS.busy&&!WKS.err) setTimeout(wkLoad,0);
 }
 
@@ -5486,7 +5548,7 @@ function renderRating(){
     <div class="dbrow"><b>Killer</b><span style="grid-column:2/4">${rt.rk} (${rt.nk} Spiele)</span></div>
     ${rank.length>1?`<h2>Auf diesem Gerät</h2>${rank.map((x,k)=>`<div class="lbrow ${x.id===u.id?'me':''}"><b>${k+1}</b><span>${esc(x.name)}</span><em>${ratOf(x).r}</em></div>`).join('')}`:''}
     <h2>So funktioniert das Rating</h2>
-    <div class="rules">Jeder startet bei 1000. Jedes beendete Spiel mit mindestens zwei Spielern zählt: 301, 501, 701, Cricket und Killer, ob gegen Freunde, Bots, im Turnier, in der Karriere, im Fernduell oder online. Wer gegen einen stärkeren Gegner gewinnt, bekommt mehr Punkte, als wenn er einen schwächeren schlägt. Bots und Gäste zählen nur zu 60 %, damit sich das Rating nicht gegen schwache Gegner hochspielen lässt. Spiele mit Handicap zählen nur halb. Trainingsmodi zählen nicht.</div>
+    <div class="rules xpl">Jeder startet bei 1000. Jedes beendete Spiel mit mindestens zwei Spielern zählt: 301, 501, 701, Cricket und Killer, ob gegen Freunde, Bots, im Turnier, in der Karriere, im Fernduell oder online. Wer gegen einen stärkeren Gegner gewinnt, bekommt mehr Punkte, als wenn er einen schwächeren schlägt. Bots und Gäste zählen nur zu 60 %, damit sich das Rating nicht gegen schwache Gegner hochspielen lässt. Spiele mit Handicap zählen nur halb. Trainingsmodi zählen nicht.</div>
     <h2>Stärke der Bots</h2>
     ${BOT_LEVELS.map(b=>`<div class="dbrow"><b>${esc(b.name)}</b><span style="grid-column:2/4">Ø ${b.avg} · Rating ${botRat(+b.avg)}</span></div>`).join('')}</div>`;
 }
@@ -5605,6 +5667,7 @@ function navBack(){
   if(ui.hv){ui.hv=null;return 'keep';}
   if(ui.fv){ui.fv=null;return 'keep';}
   if(ui.askMenu){ui.askMenu=false;return 'keep';}
+  if(ui.screen==='ssn'&&ui.ssnView&&ui.ssnView!=='hub'){ui.ssnView='hub';ui.ssnRes=null;return 'keep';}
   /* 2. im Spiel: Menü öffnen oder beendetes Spiel verlassen */
   if(ui.screen==='game'&&G){
     if(G.phase==='over'){const t=G.tour?(G.tour.id?'tour':'tourhub'):(G.duel?'duels':null);navLeaveGame();ui.screen=t||'home';NAV.stk=[];return 'moved';}
@@ -5633,6 +5696,7 @@ if(navOk()) window.addEventListener('popstate',()=>{
 
 function render(){
   navTrack();
+  if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('nohelp',ui.cfg.help===false);
   ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin}[ui.screen]||renderGame)();
   try{if(document.documentElement&&document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme',themeOf(ui.cfg.theme));}catch(e){}
   netSync();
@@ -5779,15 +5843,16 @@ root.addEventListener('click',e=>{
   else if(a==='car-play'){carPlay();}
   else if(a==='car-quit'){const u=charUser();if(u){const car=carOf(u);car.run=null;u.bp=normBp(u.bp);saveStore();cloudPushSoon();}}
   else if(a==='car-after'){carAfter();}
-  else if(a==='go-ssn'){ui.screen='ssn';ui.ssnRes=null;ui.ssnAbort=false;}
-  else if(a==='ssn-start'){ssnStart(+v);}
+  else if(a==='go-ssn'){ui.screen='ssn';ui.ssnView='hub';ui.ssnRes=null;ui.ssnAbort=false;}
+  else if(a==='ssn-start'){ssnStart(+v);ui.ssnView='hub';}
   else if(a==='ssn-play'){ssnPlay();}
   else if(a==='ssn-skip'){ssnSkip();}
   else if(a==='ssn-abort'){ui.ssnAbort=true;}
   else if(a==='ssn-abort-no'){ui.ssnAbort=false;}
   else if(a==='ssn-abort-yes'){ssnAbort();}
   else if(a==='ssn-close'){ui.ssnRes=null;}
-  else if(a==='ssn-all'){ui.ssnAll=!ui.ssnAll;}
+  else if(a==='ssn-view'){ui.ssnView=v;ui.ssnRes=null;ui.ssnAbort=false;}
+  else if(a==='ssn-hub'){ui.ssnView='hub';ui.ssnRes=null;}
   else if(a==='ssn-after'){ui.askMenu=false;ui.fv=null;speakCancel();micStop();camStop();netClose();G=null;HIST=[];committed=null;ui.screen='ssn';}
   else if(a==='go-char'){ui.screen='char';}
   else if(a==='go-me'){ui.screen='me';}
@@ -5820,7 +5885,17 @@ root.addEventListener('click',e=>{
   else if(a==='aa-open'){aaOpen(null);}
   else if(a==='aa-cancel'){AA.open=false;}
   else if(a==='aa-go'){aaGo();return;}
-  else if(a==='acc-unlink'){const u=findUser(v);if(u&&u.cid!==ACC.id){u.ctok='';u.cid='';saveStore();ACC.msg=u.name+' ist abgemeldet. Die Statistik bleibt als Profil auf diesem Gerät.';}}
+  else if(a==='acc-unlink'){ui.unlinkAsk=v;}
+  else if(a==='acc-unlink-no'){ui.unlinkAsk=null;}
+  else if(a==='acc-unlink-yes'){
+    const id=ui.unlinkAsk,u=findUser(id);ui.unlinkAsk=null;
+    if(u&&u.cid!==ACC.id){
+      STORE.users=STORE.users.filter(x=>x.id!==id);
+      ui.cfg.slots.forEach(sl=>{if(sl.uid===id)sl.uid=null;});
+      if(ui.editUser===id) ui.editUser=null;if(ui.chartUser===id) ui.chartUser=null;
+      saveStore();saveSetup();ACC.msg=u.name+' wurde mit allen Daten von diesem Gerät entfernt. Das Konto selbst bleibt auf dem Server erhalten.';
+    }
+  }
   else if(a==='go-profiles'){ui.screen='profiles';PROF.open=null;PROF.err='';if(cloudOn()&&PROF.list===null) profLoadList();}
   else if(a==='prof-open'){profOpen(v);return;}
   else if(a==='prof-back'){PROF.open=null;ui.fv=null;ui.chartUser=null;}
@@ -5945,7 +6020,7 @@ root.addEventListener('keydown',e=>{
 root.addEventListener('change',e=>{
   const d=e.target.dataset||{};
   if(d.joinuid!==undefined){const u=findUser(e.target.value);ui.join.uid=u?u.id:'';if(u) ui.join.name=u.name;render();return;}
-  if(d.opt){ui.cfg[d.opt]=e.target.checked;saveSetup();}
+  if(d.opt){ui.cfg[d.opt]=e.target.checked;saveSetup();if(d.opt==='help'&&document.body&&document.body.classList) document.body.classList.toggle('nohelp',!e.target.checked);}
   else if(d.callvoice!==undefined){ui.cfg.callVoice=e.target.value;saveSetup();}
   else if(d.callrate!==undefined){ui.cfg.callRate=+e.target.value||1;saveSetup();}
   else if(d.callpitch!==undefined){ui.cfg.callPitch=+e.target.value||1;saveSetup();}
