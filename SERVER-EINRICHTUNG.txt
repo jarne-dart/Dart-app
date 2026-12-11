@@ -174,3 +174,6 @@ NEU IN VERSION 29 (bitte supabase-setup.sql einmal neu ausführen)
 - Anmeldungen laufen nicht mehr nach 90 Tagen ab.
 - Die App lädt einen Spieler erst hoch, wenn seine Serverdaten geladen sind. Leere Spieler laden nie hoch.
 - Anleitung zum Zurückholen von Daten: WIEDERHERSTELLUNG.txt
+
+NEU IN VERSION 30
+- Die App gleicht Konten automatisch ab: beim Öffnen und wenn sie wieder in den Vordergrund kommt (höchstens einmal pro Minute, nie während eines laufenden Spiels). Der Knopf "Abgleichen" ist nicht mehr nötig.

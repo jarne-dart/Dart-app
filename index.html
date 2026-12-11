@@ -6304,8 +6304,30 @@ root.addEventListener('change',e=>{
     render();
   }
 });
+/* Automatischer Abgleich mit dem Konto: beim Öffnen der App und wenn sie wieder in den Vordergrund kommt */
+let autoSyncBusy=false,autoSyncAt=0;
+async function autoSync(force){
+  if(autoSyncBusy||!cloudOn()||typeof G!=='undefined'&&G&&G.phase!=='over') return;
+  if(!force&&Date.now()-autoSyncAt<60000) return;
+  const us=STORE.users.filter(u=>userToken(u));
+  if(!us.length) return;
+  autoSyncBusy=true;autoSyncAt=Date.now();
+  let changed=false;
+  for(const u of us){
+    try{
+      const before=totalGames(u.st)+'|'+coinsOf(u.bp)+'|'+u.bp.unl.length;
+      await syncUser(u,userToken(u));
+      if(before!==totalGames(u.st)+'|'+coinsOf(u.bp)+'|'+u.bp.unl.length) changed=true;
+    }catch(e){}
+  }
+  autoSyncBusy=false;
+  saveStore();
+  if(changed&&ui.screen!=='game') render();
+}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') autoSync();});}catch(e){}
 try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 render();
+setTimeout(()=>autoSync(true),400);
 </script>
 </body>
 </html>
