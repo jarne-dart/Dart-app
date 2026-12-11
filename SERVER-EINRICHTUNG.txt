@@ -168,3 +168,9 @@ GRENZEN
 
 NEU IN VERSION 27
 - Neuer Modus "Pfad" (Spielen > Challenge): 100 Level, jedes Level ist eine Aufgabe am echten Board. Fortschritt liegt im Spielerprofil und wird wie die übrigen Daten synchronisiert. Es ist keine Änderung an Supabase nötig.
+
+NEU IN VERSION 29 (bitte supabase-setup.sql einmal neu ausführen)
+- Der Server überschreibt keinen Stand mehr durch einen mit weniger Spielen.
+- Anmeldungen laufen nicht mehr nach 90 Tagen ab.
+- Die App lädt einen Spieler erst hoch, wenn seine Serverdaten geladen sind. Leere Spieler laden nie hoch.
+- Anleitung zum Zurückholen von Daten: WIEDERHERSTELLUNG.txt

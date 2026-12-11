@@ -1,0 +1,76 @@
+STATISTIK EINES KONTOS WIEDERHERSTELLEN
+=======================================
+
+Vorab, einmalig: Führe die neue supabase-setup.sql (Version 29) im Supabase SQL Editor aus.
+Sie ist ungefährlich und darf mehrfach laufen. Danach gilt:
+ - Der Server lässt keinen Upload mehr zu, der weniger Spiele enthält als der gespeicherte Stand.
+ - Anmeldungen laufen nicht mehr nach 90 Tagen ab.
+
+SCHRITT 1: Nachsehen, was auf dem Server steht
+----------------------------------------------
+Supabase > SQL Editor > New query:
+
+  select name, updated_at,
+         stats->'x01'->>'games' as x01_spiele,
+         jsonb_array_length(hist) as verlauf,
+         jsonb_array_length(games) as spiele_liste
+  from public.dart_players
+  where lower(name) = lower('NAME DES KOLLEGEN');
+
+ - Steht bei x01_spiele eine Zahl größer 0: Die Daten sind da. Dann lag das Problem nur lokal,
+   und eine neue Anmeldung in der App holt alles zurück.
+ - Steht dort 0 oder leer, und updated_at passt zu dem Zeitpunkt, als er sich bei dir angemeldet hat:
+   Der Server wurde überschrieben. Weiter mit Schritt 2.
+
+SCHRITT 2 (am einfachsten): Von seinem eigenen Handy hochladen
+--------------------------------------------------------------
+Wenn auf seinem Handy noch die alte Statistik in der App steht, gilt:
+ 1. Auf seinem Handy NICHT abmelden und NICHT "Entfernen" tippen. Browserdaten nicht löschen.
+ 2. App öffnen (genau die gleiche Adresse wie immer). Konto-Bildschirm öffnen.
+ 3. "Profil öffentlich" aus- und wieder einschalten. Das schickt seinen lokalen Stand an den Server.
+    Alternativ ein Spiel spielen und beenden. Auch das lädt hoch.
+ 4. In Schritt 1 nachsehen, ob jetzt wieder Spiele auf dem Server stehen.
+Wichtig: Nach dem Upload sofort die neue SQL (siehe oben) ausführen, damit so etwas nicht erneut passiert.
+Falls er ausgeloggt ist: Erst anmelden. Die App lädt nur herunter, wenn der Server MEHR Spiele hat, und
+sonst lädt sie seinen lokalen Stand hoch.
+
+SCHRITT 3: Backup aus Supabase einspielen
+-----------------------------------------
+ - Free-Plan: Es gibt keine Backups zum Zurückholen.
+ - Pro-Plan: Dashboard > Database > Backups. Dort stehen tägliche Backups der letzten 7 Tage.
+   Ein Restore überschreibt das GANZE Projekt (alle Konten). Besser: das Backup, wenn angeboten,
+   in ein neues Projekt wiederherstellen, dort seine Zeile lesen und nur diese Zeile ins echte Projekt kopieren
+   (siehe Schritt 4). Mit dem Zusatz "Point in Time Recovery" geht es sekundengenau.
+
+SCHRITT 4: Eine Zeile aus einem alten Stand zurückkopieren
+----------------------------------------------------------
+Im alten Projekt (oder Backup) seine Daten anzeigen lassen:
+
+  select stats, hist, games, skin, bp from public.dart_players where lower(name)=lower('NAME');
+
+Zellen kopieren (Table Editor > Zeile > Zelle anklicken > Kopieren). Im echten Projekt einfügen:
+
+  update public.dart_players
+     set stats = '...HIER stats EINFÜGEN...'::jsonb,
+         hist  = '...hist...'::jsonb,
+         games = '...games...'::jsonb,
+         skin  = '...skin...'::jsonb,
+         bp    = '...bp...'::jsonb
+   where lower(name) = lower('NAME');
+
+Danach auf seinem Handy anmelden. Die App lädt die Daten herunter, wenn der Server mehr Spiele hat.
+Falls sein Handy leere Daten hat und der Server die alten, passt das.
+
+SCHRITT 5: Lokale Daten sichern (zur Vorsicht)
+----------------------------------------------
+Am Computer im gleichen Browser: Seite öffnen > F12 > Console > eingeben:
+
+  copy(localStorage.getItem('dart-users'))
+
+Das kopiert alle lokalen Spielerdaten in die Zwischenablage. In eine Textdatei einfügen und aufbewahren.
+Zurückspielen mit:
+
+  localStorage.setItem('dart-users', 'DER KOPIERTE TEXT'); location.reload()
+
+(Den Text dafür in Anführungszeichen einsetzen und darauf achten, dass Anführungszeichen im Text mit \ geschützt sind,
+oder den Text mit JSON.stringify(...) vorbereiten.)

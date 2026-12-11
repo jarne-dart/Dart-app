@@ -39,7 +39,7 @@ revoke all on public.dart_sessions from anon, authenticated;
 create or replace function public.dart_player_from_token(p_token uuid)
 returns uuid language sql security definer set search_path = public as $$
   select player_id from public.dart_sessions
-  where token = p_token and created_at > now() - interval '90 days'
+  where token = p_token
 $$;
 revoke all on function public.dart_player_from_token(uuid) from public, anon, authenticated;
 
@@ -83,7 +83,6 @@ begin
   end if;
   update public.dart_players set fails = 0, locked_until = null where id = r.id;
   insert into public.dart_sessions (player_id) values (r.id) returning token into v_tok;
-  delete from public.dart_sessions where created_at < now() - interval '90 days';
   return jsonb_build_object('id', r.id, 'name', r.name, 'token', v_tok, 'public', r.is_public);
 end $$;
 
@@ -564,6 +563,14 @@ begin
                             'admin', exists (select 1 from public.dart_admins a where a.player_id = v_id));
 end $$;
 
+-- Summe aller Spiele einer Statistik (Hilfsfunktion, nicht von außen aufrufbar)
+create or replace function public.dart_total_games(p_stats jsonb)
+returns bigint language sql immutable as $$
+  select coalesce(sum(case when jsonb_typeof(p_stats->k) = 'object' and (p_stats->k->>'games') ~ '^[0-9]+$' then (p_stats->k->>'games')::bigint else 0 end), 0)
+  from unnest(array['x01','c121','cricket','clock','killer','hs']) as k
+$$;
+revoke all on function public.dart_total_games(jsonb) from public, anon, authenticated;
+
 -- gesperrte Konten können keine Statistik mehr hochladen (Antwort wie bei Erfolg)
 create or replace function public.dart_push(p_token uuid, p_stats jsonb, p_hist jsonb, p_games jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -578,6 +585,10 @@ begin
   end if;
   select frozen into v_frozen from public.dart_players where id = v_id;
   if coalesce(v_frozen, false) then return jsonb_build_object('ok', true, 'frozen', true); end if;
+  -- Schutz: Ein Stand mit weniger Spielen als der gespeicherte überschreibt nichts (z. B. ein leeres, neu angelegtes Profil)
+  if public.dart_total_games(p_stats) < public.dart_total_games((select stats from public.dart_players where id = v_id)) then
+    return jsonb_build_object('ok', true, 'kept', true);
+  end if;
   update public.dart_players
      set stats = p_stats, hist = p_hist, games = p_games, updated_at = now()
    where id = v_id;
