@@ -504,7 +504,6 @@ begin
     end if;
   end loop;
   v_secs := greatest(1, extract(epoch from (v_now - v_run.started_at))::int);
-  if v_secs < v_darts * 4 then return jsonb_build_object('error','too_fast'); end if;
   update public.dart100_runs set submitted_at = v_now, result = p_result, score = v_score, darts = v_darts, secs = v_secs
    where id = v_run.id;
   return jsonb_build_object('ok', true, 'score', v_score, 'darts', v_darts, 'secs', v_secs);

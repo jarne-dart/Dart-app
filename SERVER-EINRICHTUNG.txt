@@ -180,3 +180,14 @@ NEU IN VERSION 30
 
 NEU IN VERSION 31
 - Der automatische Abgleich verknüpft jetzt auch das Hauptkonto, wenn das lokale Profil fehlt oder noch nicht verknüpft ist, und holt die Statistik vom Server. Fehler beim Abgleich erscheinen auf dem Konto-Bildschirm.
+
+NEU IN VERSION 32 (bitte supabase-setup.sql einmal neu ausführen)
+- The 100: Die Mindest-Zeit-Prüfung ("zu schnell") ist entfernt. Die übrigen Prüfungen der Eingaben bleiben. Ein Ergebnis kann bei einem Fehler erneut gesendet werden.
+- Pfad: doppelte Aufgaben ersetzt, größere Eingabe wie bei X01.
+
+NEU IN VERSION 33: Neues Design "OCHE"
+- Die App heißt jetzt OCHE (so heißt die Wurflinie beim Darts). Neues Logo und neues App-Symbol.
+  Wer die App auf dem Startbildschirm hat, sieht den neuen Namen und das neue Symbol eventuell erst nach dem erneuten Hinzufügen.
+- Neue Standard-Farben (Dartboard: Schwarz, Rot, Grün, Creme). Das alte Blau gibt es weiter als Farbschema "Blau und Gold".
+- Jeder Spielmodus hat ein Symbol und eine Kategorie-Farbe. Neu geordnete Startseite und Spielmodus-Seite.
+- Keine Änderung an Supabase nötig.
