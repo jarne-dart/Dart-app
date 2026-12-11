@@ -6309,20 +6309,18 @@ let autoSyncBusy=false,autoSyncAt=0;
 async function autoSync(force){
   if(autoSyncBusy||!cloudOn()||typeof G!=='undefined'&&G&&G.phase!=='over') return;
   if(!force&&Date.now()-autoSyncAt<60000) return;
-  const us=STORE.users.filter(u=>userToken(u));
-  if(!us.length) return;
+  if(!ACC.token&&!STORE.users.some(u=>userToken(u))) return;
   autoSyncBusy=true;autoSyncAt=Date.now();
-  let changed=false;
-  for(const u of us){
-    try{
-      const before=totalGames(u.st)+'|'+coinsOf(u.bp)+'|'+u.bp.unl.length;
-      await syncUser(u,userToken(u));
-      if(before!==totalGames(u.st)+'|'+coinsOf(u.bp)+'|'+u.bp.unl.length) changed=true;
-    }catch(e){}
+  const snap=()=>STORE.users.map(u=>u.id+':'+totalGames(u.st)+'|'+coinsOf(u.bp)+'|'+u.bp.unl.length+'|'+(u.bp.pf||0)).join(',');
+  const before=snap();
+  /* Hauptkonto dieses Geräts: verknüpft (oder legt) das lokale Profil an und gleicht ab */
+  if(ACC.token&&ACC.id){try{await accSync();if(ACC.err&&/abgleich|hochgeladen/.test(ACC.err)) ACC.err='';}catch(e){ACC.err='Automatischer Abgleich fehlgeschlagen: '+e.message;}}
+  for(const u of STORE.users.filter(x=>userToken(x)&&x.cid!==ACC.id)){
+    try{await syncUser(u,userToken(u));}catch(e){}
   }
   autoSyncBusy=false;
   saveStore();
-  if(changed&&ui.screen!=='game') render();
+  if(snap()!==before&&ui.screen!=='game') render();
 }
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') autoSync();});}catch(e){}
 try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}

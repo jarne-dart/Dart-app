@@ -177,3 +177,6 @@ NEU IN VERSION 29 (bitte supabase-setup.sql einmal neu ausführen)
 
 NEU IN VERSION 30
 - Die App gleicht Konten automatisch ab: beim Öffnen und wenn sie wieder in den Vordergrund kommt (höchstens einmal pro Minute, nie während eines laufenden Spiels). Der Knopf "Abgleichen" ist nicht mehr nötig.
+
+NEU IN VERSION 31
+- Der automatische Abgleich verknüpft jetzt auch das Hauptkonto, wenn das lokale Profil fehlt oder noch nicht verknüpft ist, und holt die Statistik vom Server. Fehler beim Abgleich erscheinen auf dem Konto-Bildschirm.
