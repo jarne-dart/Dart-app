@@ -1,6 +1,6 @@
 {
-  "name": "OCHE – Darts",
-  "short_name": "OCHE",
+  "name": "Treble – Darts",
+  "short_name": "Treble",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

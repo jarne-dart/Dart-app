@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>OCHE · Darts</title>
+<title>Treble · Darts</title>
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
 <meta name="theme-color" content="#0b0c0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="OCHE">
+<meta name="apple-mobile-web-app-title" content="Treble">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
@@ -423,7 +423,7 @@ input[data-du]{width:100%}
 .ssd{border:1px solid var(--rc);border-radius:14px;padding:12px;margin:10px 0;background:rgba(255,255,255,.03)}.ssd .ssh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ssd .ssh b{color:var(--rc);font-size:17px}.ssd small{display:block;color:var(--muted);margin:2px 0 6px}.ssd .ssr{font-size:13px;margin:6px 0}.ssd .primary{margin-top:8px}
 .navtoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2,#222);color:var(--text,#fff);padding:10px 16px;border-radius:20px;font-size:14px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 
-/* ===== OCHE: Gestaltung (Dartboard) ===== */
+/* ===== Treble: Gestaltung (Dartboard) ===== */
 body{letter-spacing:.005em}
 .wrap{padding:16px 16px 44px}
 .top{margin:4px 0 16px}
@@ -479,6 +479,96 @@ h2{font-size:12.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase
 .primary{border-radius:16px;font-weight:800}
 .chip{font-weight:600}
 .cres,.rules,.ucard{border-radius:16px}
+
+/* ===== Karriere und Tour ===== */
+details.how{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow:hidden}
+details.how>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+details.how>summary::-webkit-details-marker{display:none}
+details.how>summary::after{content:"+";font-size:22px;font-weight:400;color:var(--muted);line-height:1}
+details.how[open]>summary::after{content:"–"}
+details.how>.rules,details.how>.story,details.how>button{margin:0 12px 12px;background:var(--panel2)}
+details.how>.story{margin-bottom:10px}
+.shero{background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 22%,var(--panel)),var(--panel) 70%);border:1px solid color-mix(in srgb,var(--rc) 55%,var(--line));border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.shero .sh1{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.shero .sh1 b{font-size:21px;font-weight:800;letter-spacing:-.3px;color:var(--text)}
+.stars{color:var(--rc);font-weight:700;font-size:14px;letter-spacing:.06em;white-space:nowrap}
+.shero .bpt i{background:var(--rc)}
+.shero .fmtl{display:block;color:var(--muted);font-size:13.5px;line-height:1.4}
+.skv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.skv div{background:color-mix(in srgb,var(--bg) 55%,transparent);border-radius:12px;padding:9px 6px;text-align:center}
+.skv b{display:block;font-size:19px;font-weight:800}
+.skv span{font-size:11.5px;color:var(--muted)}
+.dcard{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--rc);border-radius:18px;padding:14px 14px 14px 16px;margin:12px 0}
+.dcard .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.dcard .dh b{font-size:20px;font-weight:800;color:var(--rc)}
+.dcard small{display:block;color:var(--muted);font-size:13px;margin:2px 0 10px}
+.dk{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin:8px 0}
+.dk div{background:var(--panel2);border-radius:12px;padding:9px 8px;text-align:center}
+.dk b{display:block;font-size:17px;font-weight:800}
+.dk span{font-size:11px;color:var(--muted);line-height:1.2;display:block;margin-top:2px}
+.dbad{background:color-mix(in srgb,var(--gold) 14%,var(--panel2));color:var(--gold);border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.4;margin:6px 0}
+.dnote{font-size:12.5px;color:var(--muted);margin:2px 0 4px}
+.dchips{margin:2px 0 8px}
+.dcard .primary{width:100%;margin-top:4px}
+.evl{display:flex;flex-direction:column;gap:7px}
+.evr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px 10px 10px;min-height:62px}
+.evr .evn{flex:0 0 40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;background:var(--panel2);color:var(--muted)}
+.evr.done .evn{background:color-mix(in srgb,var(--good) 20%,var(--panel2));color:var(--good)}
+.evr.now{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.evr.now .evn{background:var(--accent);color:var(--accent-ink)}
+.evr .evt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.evr .evt b{font-size:16px;font-weight:700}
+.evr .evt small{font-size:12.5px;color:var(--muted)}
+.evr .mc{font-size:24px;color:var(--muted);line-height:1}
+.rk{display:flex;flex-direction:column;gap:5px}
+.rkr{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14.5px}
+.rkr b{font-weight:800;color:var(--muted);text-align:center}
+.rkr.top b{color:var(--gold)}
+.rkr em{font-style:normal;color:var(--muted);font-size:13px}
+.rkr.you{background:color-mix(in srgb,var(--accent) 16%,var(--panel));box-shadow:inset 0 0 0 1px var(--accent)}
+.rkr.you span{font-weight:700}
+.rkdiv{font-size:11.5px;color:var(--gold);text-align:center;padding:4px 0;letter-spacing:.04em}
+.kvl .grow{grid-template-columns:1fr auto;padding:10px 12px;border-radius:12px;background:var(--panel)}
+.kvl .grow{grid-template-columns:auto 1fr;column-gap:14px}.kvl .gm{color:var(--muted);font-size:13.5px;white-space:normal;overflow:visible}.glist+.cres,.glist+.primary{margin-top:12px}
+.kvl .gd{grid-column:2;grid-row:1;color:var(--text);font-weight:700;font-size:13.5px;text-align:right}
+.chero{display:flex;gap:14px;align-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 14%,var(--panel)),var(--panel) 65%);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
+.chero canvas{border-radius:50%;flex:0 0 auto}
+.chb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chb b{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.chb>span{color:var(--accent);font-weight:700;font-size:14px}
+.chb small{color:var(--muted);font-size:12.5px}
+.steps{display:flex;gap:3px;margin-top:8px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--panel2)}
+.steps i.on{background:var(--accent)}
+.cstats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 4px}
+.cstats b{font-size:16px;font-weight:800}
+.ctsec{margin-top:18px}
+.ctier{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.ctier .cth{display:flex;flex-direction:column;gap:1px;margin-bottom:8px}
+.ctier .cth b{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.ctk{font-size:12px;font-weight:700;color:var(--c);letter-spacing:.06em}
+.ctchips{display:flex;gap:6px;margin-bottom:10px}
+.ctchips i{font-style:normal;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--panel2)}
+.ctier .bpt i{background:var(--c)}
+.ctp{display:block;color:var(--muted);font-size:12.5px;margin-top:6px}
+.ctd{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:8px}
+.ctier.lockd{opacity:.65;border-left-color:var(--line)}
+.ctc{display:flex;align-items:flex-start;gap:12px;border-radius:16px;padding:12px 14px 12px 12px}
+.ctc .ci{flex:0 0 44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 16%,var(--panel2));color:var(--c);font-weight:800;font-size:18px}
+.ctc .ci svg{width:24px;height:24px}
+.ctc.met .ci{background:color-mix(in srgb,var(--good) 20%,var(--panel2));color:var(--good)}
+.ctc .cb{flex:1;min-width:0}
+.ctc .ctn{font-size:17px;font-weight:700}
+.ctc .cm{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 2px}
+.ctc .cm i{font-style:normal;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+.ctc .cg{color:var(--text);font-weight:600}
+.ctc.met .cg{color:var(--good)}
+.ctc .mc{font-size:24px;color:var(--muted);line-height:1;align-self:center}
+.ctc.lock{align-items:center}
+.clad{border-left-width:5px;border-radius:14px;padding:12px 14px}
+.clad b{min-width:96px;font-size:14.5px}
+.clad.now{box-shadow:inset 0 0 0 1px var(--accent)}
+.crun{border-radius:18px}
 </style>
 </head>
 <body>
@@ -2815,7 +2905,7 @@ const profUser=id=>{for(const k of Object.keys(PROF.data)) if(PROF.data[k].id===
 const root=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODE_NAMES={'301':'301','501':'501','701':'701','121':'121 Checkout',cricket:'Cricket',killer:'Killer',clock:'Around the Clock',high:'Highscore'};
-const THEMES=[['pro','OCHE (Standard)','#0b0c0e','#e3412f'],['harbor','Blau und Gold','#0a1322','#f6b91a'],['noir','Schwarz und Rot','#0d0d10','#e5484d'],['forest','Dunkelgrün und Sand','#0a1510','#e9c46a'],['violet','Violett','#110c1e','#c4a2ff'],['sun','Braun und Orange','#17110a','#ff8a3d'],['classic','Klassik (Grün)','#0e1318','#3ddc97']];
+const THEMES=[['pro','Treble (Standard)','#0b0c0e','#e3412f'],['harbor','Blau und Gold','#0a1322','#f6b91a'],['noir','Schwarz und Rot','#0d0d10','#e5484d'],['forest','Dunkelgrün und Sand','#0a1510','#e9c46a'],['violet','Violett','#110c1e','#c4a2ff'],['sun','Braun und Orange','#17110a','#ff8a3d'],['classic','Klassik (Grün)','#0e1318','#3ddc97']];
 const themeOf=t=>THEMES.some(x=>x[0]===t)?t:'pro';
 const HC_STARTS=[101,201,301,401,501,601,701,801,901];
 const OUTN={straight:'Straight-Out',double:'Double-Out',master:'Master-Out'};
@@ -3814,15 +3904,15 @@ function ssnResultHtml(){
 /* Seite einer Rangliste */
 function ssnRankPage(run){
   const st=tsStand(run),done=run.ev.length;
-  const rows=st.map(x=>`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=8&&done>=1?' · Finalplatz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`).join('');
-  return `<div class="rules">Stand nach ${done} von ${TS_NE} Events. Die besten acht spielen das Tour-Finale.</div><div class="glist">${rows}</div>`;
+  const rows=st.map(x=>`<div class="rkr ${x.you?'you':''} ${x.rank<=8&&done>=1?'top':''}"><b>${x.rank}</b><span>${esc(x.name)}</span><em>${x.pts} Pkt.</em></div>${x.rank===8&&done>=1?'<div class="rkdiv">Ab hier: Tour-Finale erreicht</div>':''}`).join('');
+  return `<div class="rules xpl">Stand nach ${done} von ${TS_NE} Events. Die besten acht spielen das Tour-Finale.</div><div class="rk">${rows}</div>`;
 }
 /* Seite eines Events (e = 0..7) oder des Finales (e = 8) */
 function ssnEventPage(run,e){
   const ev=e===TS_NE?TS_FIN:TS_EV[e],D=TS_D[run.d],done=e<run.ev.length,curE=e===run.ev.length&&!run.f&&e<TS_NE,finNow=e===TS_NE&&!!run.f;
   const st=tsStand(run),me=st.find(x=>x.you);
   const fmtL=`${ev.m} · ${ev.d?'Double-Out':'Straight-Out'} · Best of ${ev.b} (ab dem Halbfinale +2)`;
-  let out=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(ev.n)}</b>${e<TS_NE?' · Event '+(e+1)+' von '+TS_NE:' · Finale der Saison'}<br>${fmtL}</div>`;
+  let out=`<div class="shero" style="--rc:${D.c}"><div class="sh1"><b>${esc(ev.n)}</b><span class="stars">${e<TS_NE?(e+1)+' / '+TS_NE:'Finale'}</span></div><small class="fmtl">${fmtL}</small></div>`;
   const info=[];
   if(e<TS_NE){
     info.push(['Teilnehmer',ev.f===32?'Alle 32':ev.f+' (Rang 1 bis '+ev.f+')']);
@@ -3830,9 +3920,9 @@ function ssnEventPage(run,e){
     info.push(['Punkte für den Sieg',ev.p]);
     if(e===TS_NE-1) info.push(['Letztes Event','Alle 32 spielen, 1,5-fache Punkte']);
   } else { info.push(['Teilnehmer','Die besten 8 der Rangliste']);info.push(['Belohnung','Tour-Sieg, Pokal und Saisonbonus']); }
-  out+=`<div class="glist">${info.map(r=>`<div class="grow"><span class="gm">${r[0]}</span><span class="gd">${r[1]}</span></div>`).join('')}</div>`;
+  out+=`<div class="glist kvl">${info.map(r=>`<div class="grow"><span class="gm">${r[0]}</span><span class="gd">${r[1]}</span></div>`).join('')}</div>`;
   if(e<TS_NE){
-    const tbl=(R,base)=>{let r='';for(let w=R;w>=0;w--) r+=`<div class="grow"><span class="gm">${w>=R?'Sieger':w===R-1?'Finalist':'Aus im '+tsRoundName(R,w)}</span><span class="gd">${Math.round(base*tsFr(R,w))} Pkt.</span></div>`;return `<div class="glist">${r}</div>`;};
+    const tbl=(R,base)=>{let r='';for(let w=R;w>=0;w--) r+=`<div class="grow"><span class="gm">${w>=R?'Sieger':w===R-1?'Finalist':'Aus im '+tsRoundName(R,w)}</span><span class="gd">${Math.round(base*tsFr(R,w))} Pkt.</span></div>`;return `<div class="glist kvl">${r}</div>`;};
     out+=`<h2>Punkte${ev.pl?' im Hauptturnier':''}</h2>${tbl(rnOf(ev.f),ev.p)}`;
     if(ev.pl) out+=`<h2>Punkte im Ersatzturnier</h2>${tbl(rnOf(TS_PLN),ev.p*TS_PLATE)}`;
   }
@@ -3844,7 +3934,7 @@ function ssnEventPage(run,e){
     [['Hauptturnier',d.main],['Ersatzturnier',d.plate]].forEach(([t,x])=>{
       if(!x) return;
       const top=x.ids.slice().sort((a,b)=>x.won[b]-x.won[a]).slice(0,4);
-      out+=`<h2>${t}: Platzierungen</h2><div class="glist">${top.map(id=>`<div class="grow ${id==='you'?'w':''}"><span class="gm">${id==='you'?'Du':esc(c.rv[id].name)}</span><span class="gd">${tsStage(x.R,x.won[id])}</span></div>`).join('')}</div>`;
+      out+=`<h2>${t}: Platzierungen</h2><div class="glist kvl">${top.map(id=>`<div class="grow ${id==='you'?'w':''}"><span class="gm">${id==='you'?'Du':esc(c.rv[id].name)}</span><span class="gd">${tsStage(x.R,x.won[id])}</span></div>`).join('')}</div>`;
     });
   } else if(curE||finNow){
     const cur=tsCurrent(run);
@@ -3871,12 +3961,14 @@ function renderSsn(){
   const resHtml=ssnResultHtml();
   if(!run){
     const sumP=TS_EV.reduce((a,e)=>a+e.p/100,0);
-    const body=`<div class="rules xpl">Eine Saison hat ${TS_NE} Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
+    const body=`<details class="how xpl"><summary>So funktioniert die Tour</summary><div class="rules">Eine Saison hat ${TS_NE} Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div></details>`+
     TS_D.map((D,i)=>{
       const e=ts.d[i],rep=e.t>=1,max=Math.round(D.coins*(sumP+tsRankF(1)+2));
-      return `<div class="ssd" style="--rc:${D.c}"><div class="ssh"><b>${esc(D.n)}</b><span style="color:${D.c}">${'★'.repeat(i+1)}${'☆'.repeat(4-i)}</span></div><small>${esc(D.t)}</small>
-      <div class="ssr">${rep?`✔ ${e.t}× Tour-Sieger · ${e.n}× abgeschlossen · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Volle Belohnungen bis zum ersten Tour-Sieg: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile${e.n?' · bisher '+e.n+'× abgeschlossen, bester Platz '+e.b:''}`}</div>
-      <div>${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
+      const st='★'.repeat(i+1)+'☆'.repeat(4-i);
+      return `<div class="dcard" style="--rc:${D.c}"><div class="dh"><b>${esc(D.n)}</b><span class="stars">${st}</span></div><small class="xpl">${esc(D.t)}</small>
+      <div class="dk"><div><b>${rep?Math.round(max*TS_REPEAT):max}</b><span>Coins ${rep?'(reduziert)':'bis zum ersten Sieg'}</span></div><div><b>${rep?0:3}</b><span>neue Kosmetik</span></div><div><b>${e.n||0}×</b><span>abgeschlossen</span></div></div>
+      ${rep?`<div class="dbad">✔ ${e.t}× Tour-Sieger · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)</div>`:`<div class="dnote xpl">Volle Belohnungen bis zum ersten Tour-Sieg${e.n?' · bester Platz '+e.b:''}</div>`}
+      <div class="dchips">${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
     }).join('');
     root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
     return;
@@ -3903,17 +3995,20 @@ function renderSsn(){
     else tag=ev.f===32?'Alle 32':'Rang 1 bis '+ev.f;
     const cur=(e===done&&!run.f&&e<TS_NE)||(e===TS_NE&&run.f);
     const size=e===TS_NE?8:ev.f;
-    return `<button class="mrow ${cur?'on':''}" data-act="ssn-view" data-v="${e===TS_NE?'fin':'ev'+e}"><span class="mn">${e<done?'✔ ':''}${esc(ev.n)}</span><span class="mx">${size} Teilnehmer · ${esc(tag)}</span><span class="mc">›</span></button>`;
+    const dn=e<done||(e===TS_NE&&false);
+    return `<button class="evr ${cur?'now':''} ${dn?'done':''}" data-act="ssn-view" data-v="${e===TS_NE?'fin':'ev'+e}"><span class="evn">${dn?'✔':e===TS_NE?'★':e+1}</span><span class="evt"><b>${esc(ev.n)}</b><small>${size} Teilnehmer · ${esc(tag)}</small></span><span class="mc">›</span></button>`;
   };
   let panel='';
   if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
   const evs=TS_EV.map((_,i)=>evRow(i)).join('');
   root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}
-    <div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von '+TS_NE+' Events gespielt'}</div>
+    <div class="shero" style="--rc:${D.c}"><div class="sh1"><b>${esc(D.n)}</b><span class="stars">${'★'.repeat(run.d+1)}${'☆'.repeat(4-run.d)}</span></div>
+      <div class="bpt"><i style="width:${Math.round((run.f?TS_NE:done)/TS_NE*100)}%"></i></div>
+      <div class="skv"><div><b>${me.rank}.</b><span>Platz von 32</span></div><div><b>${me.pts}</b><span>Punkte</span></div><div><b>${run.f?'Finale':done+' / '+TS_NE}</b><span>Events</span></div></div></div>
     ${panel}
-    <button class="mrow" data-act="ssn-view" data-v="rank"><span class="mn">Rangliste</span><span class="mx">Du: Platz ${me.rank} von 32 · ${me.pts} Punkte</span><span class="mc">›</span></button>
-    <h2>Events</h2>${evs}
-    <h2>Finale</h2>${evRow(TS_NE)}
+    <button class="mo" style="--c:var(--c-season)" data-act="ssn-view" data-v="rank"><span class="mi">${IC.p(ICP.stats)}</span><span class="mt"><b>Rangliste</b><small>Dein Platz ${me.rank} von 32 · ${me.pts} Punkte</small></span><span class="mc">›</span></button>
+    <h2>Events</h2><div class="evl">${evs}</div>
+    <h2>Finale</h2><div class="evl">${evRow(TS_NE)}</div>
     <button class="ghost" style="width:100%;margin-top:14px" data-act="ssn-abort">Saison abbrechen</button></div>`;
 }
 
@@ -4325,7 +4420,7 @@ function renderHome(){
   const c=ui.cfg,n=STORE.users.length;
   if(cloudOn()&&PROF.list===null&&!PROF.loading&&!PROF.tried){PROF.tried=true;setTimeout(profLoadList,50);}
   root.innerHTML=`<div class="wrap home">
-    <div class="brand">${LOGO}<div class="bt"><b class="wm">OCHE</b><span class="xpl">Darts · Punkte · Duelle</span></div>
+    <div class="brand">${LOGO}<div class="bt"><b class="wm">TREBLE</b><span class="xpl">Darts · Punkte · Duelle</span></div>
       ${cloudOn()?`<button class="acc" data-act="go-account">${ACC.token?'👤 '+esc(ACC.name):'Anmelden'}</button>`:''}</div>
     ${banner()}${NET.err?`<div class="banner">${esc(NET.err)}</div>`:''}
     <button class="hero" data-act="go-modes"><span class="h1">Spiel starten</span><span class="h2 xpl">Modus wählen und werfen</span><svg class="hb" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#fff6ea" stroke-opacity=".9" stroke-width="3"/><circle cx="60" cy="60" r="42" fill="none" stroke="#0b0c0e" stroke-opacity=".35" stroke-width="12" stroke-dasharray="13.2 13.2"/><circle cx="60" cy="60" r="28" fill="none" stroke="#fff6ea" stroke-opacity=".9" stroke-width="2.5"/><circle cx="60" cy="60" r="14" fill="#0b0c0e" fill-opacity=".35"/><circle cx="60" cy="60" r="5" fill="#fff6ea"/></svg></button>
@@ -4414,22 +4509,26 @@ function renderCareer(){
   const tiers=CAR_TIERS.map((ti,t)=>{
     if(!carTierOpen(car,t)) return '';
     const list=CAR_BY_TIER[t];
-    const head=`<div class="ctier"><h2>Stufe ${t+1}: ${esc(ti.n)}</h2><div class="rules">${esc(ti.d)}<br>${ti.mode} · ${ti.dout?'Double-Out':'Straight-Out'}<br>Für die nächste Stufe musst du in jedem Turnier dieser Stufe das Ziel erreichen (${carTierMet(car,t)} von ${list.length} geschafft).</div></div>`;
+    const met=carTierMet(car,t);
+    const head=`<div class="ctier"><div class="cth"><span class="ctk">Stufe ${t+1}</span><b>${esc(ti.n)}</b></div><div class="ctchips"><i>${ti.mode}</i><i>${ti.dout?'Double-Out':'Straight-Out'}</i></div><div class="bpt"><i style="width:${Math.round(met/list.length*100)}%"></i></div><small class="ctp">${met} von ${list.length} Zielen geschafft</small><small class="xpl ctd">${esc(ti.d)} Für die nächste Stufe musst du in jedem Turnier dieser Stufe das Ziel erreichen.</small></div>`;
     let hidden=false;
-    return head+list.map(tr=>{
+    return `<section class="ctsec" style="--c:var(--c-${['classic','challenge','season','score','train','multi','online'][t%7]})">`+head+list.map(tr=>{
       const lk=carLock(car,tr);
       if(lk&&hidden) return '';
-      if(lk){hidden=true;return `<div class="ctc lock"><span class="ctn">🔒 Nächstes Turnier</span><small>${esc(lk)}</small></div>`;}
-      return `<button class="ctc" data-act="car-tour" data-v="${tr.id}"><span class="ctn">${esc(tr.n)}</span><small>${tr.R} Runden · Gegner Ø ${tr.a0} bis ${tr.a1}</small><small>${esc(carRoundStatus(car,tr))}</small><small>${carMet(car,tr)?'✓ Ziel erreicht':'Ziel: '+esc(carReqText(tr))}</small>${carRewardChips(tr,u)}</button>`;
-    }).join('');
-  }).join('')+(nextT>=0?`<div class="ctier"><h2>🔒 Weitere Stufen</h2><div class="rules">Die nächste Stufe wird sichtbar, sobald du in jedem Turnier deiner aktuellen Stufe das Ziel erreicht hast.</div></div>`:'');
+      if(lk){hidden=true;return `<div class="ctc lock"><span class="ci">🔒</span><span class="cb"><span class="ctn">Nächstes Turnier</span><small>${esc(lk)}</small></span></div>`;}
+      const ok=carMet(car,tr);
+      return `<button class="ctc ${ok?'met':''}" data-act="car-tour" data-v="${tr.id}"><span class="ci">${ok?'✔':IC.p(ICP.career)}</span><span class="cb"><span class="ctn">${esc(tr.n)}</span><span class="cm"><i>${tr.R} Runden</i><i>Gegner Ø ${tr.a0} bis ${tr.a1}</i></span><small>${esc(carRoundStatus(car,tr))}</small><small class="cg">${ok?'✓ Ziel erreicht':'Ziel: '+esc(carReqText(tr))}</small>${carRewardChips(tr,u)}</span><span class="mc">›</span></button>`;
+    }).join('')+'</section>';
+  }).join('')+(nextT>=0?`<div class="ctier lockd"><div class="cth"><span class="ctk">Weitere Stufen</span><b>🔒 Noch gesperrt</b></div><small class="xpl ctd">Die nächste Stufe wird sichtbar, sobald du in jedem Turnier deiner aktuellen Stufe das Ziel erreicht hast.</small></div>`:'');
   root.innerHTML=`<div class="wrap">${hdr('Karriere','car-home')}${users}
-    <div class="cprof">${figCanvas(u.skin,72,72,{bust:1})}<div><b>${esc(u.name)}</b><small>${esc(carTitle(car))}</small><small>${rp} Rangpunkte</small></div></div>
+    <div class="chero">${figCanvas(u.skin,76,76,{bust:1})}<div class="chb"><b>${esc(u.name)}</b><span>${esc(carTitle(car))}</span><small>${rp} Rangpunkte</small>
+      <div class="steps" title="Stufe ${Math.max(1,CAR_TIERS.filter((_,i)=>carTierOpen(car,i)).length)} von ${CAR_TIERS.length}">${CAR_TIERS.map((_,i)=>`<i class="${carTierOpen(car,i)?'on':''}"></i>`).join('')}</div>
+      <small>Stufe ${Math.max(1,CAR_TIERS.filter((_,i)=>carTierOpen(car,i)).length)} von ${CAR_TIERS.length}</small></div></div>
     <div class="cstats"><div><b>${carTitles(car)}</b><span>Titel</span></div><div><b>${car.w}/${car.m}</b><span>Siege</span></div><div><b>${car.ba?car.ba.toFixed(1):'–'}</b><span>Bester Ø</span></div><div><b>🪙 ${coinsOf(u.bp)}</b><span>Coins</span></div></div>
     ${run}
-    ${storyPanel(car)}
+    <details class="how" ${car.m===0?'open':''}><summary>Deine Geschichte</summary>${storyPanel(car).replace('<h2>Deine Geschichte</h2>','')}</details>
     ${car.log.length?`<div class="rules">Zuletzt: ${car.log.slice(0,3).map(l=>`${l.win?'Sieg':'Niederlage'} gegen ${esc(l.opp)} (${esc(CAR_T[l.tid].n)}, ${esc(carRoundName(CAR_T[l.tid],l.r))})`).join(' · ')}</div>`:''}
-    <div class="rules xpl">Du beginnst als Hobbyspieler zu Hause und spielst dich Turnier für Turnier bis zur Weltmeisterschaft hoch. Jedes Turnier ist ein K.-o.-System: Wer verliert, ist raus. Für gute Platzierungen gibt es Rangpunkte, Coins und besondere Kleidung. Turniere kannst du beliebig oft wiederholen.</div>
+    <details class="how xpl"><summary>So funktioniert die Karriere</summary><div class="rules">Du beginnst als Hobbyspieler zu Hause und spielst dich Turnier für Turnier bis zur Weltmeisterschaft hoch. Jedes Turnier ist ein K.-o.-System: Wer verliert, ist raus. Für gute Platzierungen gibt es Rangpunkte, Coins und besondere Kleidung. Turniere kannst du beliebig oft wiederholen.</div></details>
     ${tiers}</div>`;
 }
 function renderCarTour(){
@@ -4458,7 +4557,7 @@ function renderCarTour(){
   const btn=run?`<button class="primary" data-act="car-play">${run.r===0?'Turnier beginnen: Match starten':'Nächstes Match starten'}</button><button class="ghost" style="width:100%;margin-top:8px" data-act="car-quit">Turnier verlassen</button>`
     :lk?`<div class="rules">🔒 ${esc(lk)}</div>`:`<button class="primary" data-act="car-enter" data-v="${tr.id}">${car.run?'Dieses Turnier statt des laufenden beginnen':'Turnier beginnen'}</button>`;
   root.innerHTML=`<div class="wrap">${hdr(esc(tr.n),'car-back')}${resHtml}
-    <div class="rules"><b>${esc(CAR_TIERS[tr.tier].n)}</b> · ${tr.R} Runden im K.-o.-System<br>${esc(carRoundStatus(car,tr))}</div>
+    <div class="shero" style="--rc:var(--c-${['classic','challenge','season','score','train','multi','online'][tr.tier%7]})"><div class="sh1"><b>${esc(CAR_TIERS[tr.tier].n)}</b><span class="stars">${tr.R} Runden</span></div><small class="fmtl">K.-o.-System · ${esc(carRoundStatus(car,tr))}</small></div>
     ${storyTour(car,tr,run,res)}${rows.join('')}${btn}${rew}</div>`;
 }
 function renderModes(){
