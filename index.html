@@ -412,6 +412,7 @@ input[data-du]{width:100%}
 .chhd{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}.chlist{overflow:auto;padding:0 12px;min-height:120px;max-height:36vh}
 .chm{background:var(--panel);border-radius:12px;padding:7px 10px;margin:0 40px 6px 0;word-break:break-word}.chm.me{background:var(--accent);color:#fff;margin:0 0 6px 40px}.chm small{display:block;font-size:11px;opacity:.75}.chm.empty{color:var(--muted);margin:0}
 .chq{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px}.chin{display:flex;gap:8px;padding:6px 12px 12px}.chin input{flex:1;min-width:0}.chin button{margin:0;padding:10px 16px;width:auto}
+.bests{font-size:13px;margin:8px 0;color:var(--muted)}.bests div{margin:3px 0}.bests b{color:var(--text)}
 .ssd{border:1px solid var(--rc);border-radius:14px;padding:12px;margin:10px 0;background:rgba(255,255,255,.03)}.ssd .ssh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.ssd .ssh b{color:var(--rc);font-size:17px}.ssd small{display:block;color:var(--muted);margin:2px 0 6px}.ssd .ssr{font-size:13px;margin:6px 0}.ssd .primary{margin-top:8px}
 .navtoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2,#222);color:var(--text,#fff);padding:10px 16px;border-radius:20px;font-size:14px;z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 </style>
@@ -1435,6 +1436,7 @@ function legWon(i){
     logAct([3,i]);
     pw.vis.push(g.turn.map(d=>[d.n,d.m]));if(pw.out==='double') pw.co=Math.max(pw.co||0,g.turnStart||0);
     const dts=pw.vis.reduce((a,v)=>a+v.length,0);
+    pw.cf=Math.max(pw.cf||0,g.turnStart||0);if(!pw.bl||dts<pw.bl) pw.bl=dts;
     if(pw.out==='double'&&(!pw.ld||dts<pw.ld)){pw.ld=dts;pw.lbv=pw.vis.map(v=>v.slice());pw.lbf=first?1:0;}
   }
   m.legsWon[i]++;m.totalLegs++;
@@ -3450,9 +3452,14 @@ const TS_EV=[
  {n:'Masters',m:'501',d:1,b:3,f:16,p:130,pl:1},
  {n:'Kneipen-Cup',m:'501',d:0,b:3,f:32,p:100},
  {n:'Sommer-Classic',m:'701',d:1,b:3,f:16,p:130,pl:1},
- {n:'Euro Open',m:'501',d:1,b:3,f:16,p:130,pl:1},
  {n:'Grand Prix',m:'501',d:1,b:3,f:8,p:170},
- {n:'Grand Slam',m:'501',d:1,b:3,f:8,p:200}];
+ {n:'Euro Open',m:'501',d:1,b:3,f:16,p:130,pl:1},
+ {n:'Herbst-Open',m:'301',d:1,b:3,f:32,p:100},
+ {n:'Grand Slam',m:'501',d:1,b:3,f:8,p:200},
+ {n:'Nordic Masters',m:'501',d:1,b:3,f:16,p:130,pl:1},
+ {n:'Winter-Classic',m:'501',d:1,b:3,f:32,p:100},
+ {n:'Tour-Abschluss',m:'501',d:1,b:3,f:32,p:150}];
+const TS_NE=TS_EV.length;
 const TS_FIN={n:'Tour-Finale',m:'501',d:1,b:3,f:8};
 const TS_PLATE=.35;                    /* Ersatzturnier: Anteil an Punkten und Coins */
 const TS_PLN=16;                       /* Teilnehmer im Ersatzturnier */
@@ -3467,10 +3474,10 @@ function normTs(t){
   if(!t||typeof t!=='object') return o;
   if(Array.isArray(t.d)) o.d.forEach((e,i)=>{const x=t.d[i];if(x&&typeof x==='object'){e.n=cl(x.n,0,999);e.b=cl(x.b,0,32);e.t=cl(x.t,0,999);}});
   const r=t.run;
-  if(r&&typeof r==='object'&&r.v===2&&Number.isInteger(r.d)&&r.d>=0&&r.d<TS_D.length&&Array.isArray(r.ev)){
-    const ev=r.ev.slice(0,8).map(v=>{v=Math.round(+v);return v===-1||(v>=0&&v<=5)||(v>=10&&v<=14)?v:-1;});
-    const run={v:2,d:r.d,s:cl(r.s,0,99999),ev,r:cl(r.r,0,5),pl:r.pl?1:0,f:null};
-    if(r.f&&typeof r.f==='object'&&ev.length>=8) run.f={r:cl(r.f.r,0,2),out:r.f.out?1:0};
+  if(r&&typeof r==='object'&&r.v===3&&Number.isInteger(r.d)&&r.d>=0&&r.d<TS_D.length&&Array.isArray(r.ev)){
+    const ev=r.ev.slice(0,TS_NE).map(v=>{v=Math.round(+v);return v===-1||(v>=0&&v<=5)||(v>=10&&v<=14)?v:-1;});
+    const run={v:3,d:r.d,s:cl(r.s,0,99999),ev,r:cl(r.r,0,5),pl:r.pl?1:0,f:null};
+    if(r.f&&typeof r.f==='object'&&ev.length>=TS_NE) run.f={r:cl(r.f.r,0,2),out:r.f.out?1:0};
     o.run=run;
   }
   return o;
@@ -3563,9 +3570,9 @@ const tsRoundName=(R,r)=>[null,'Finale','Halbfinale','Viertelfinale','Achtelfina
 /* Das nächste Match der Saison (oder: nicht qualifiziert) */
 function tsCurrent(run){
   if(run.f){
-    const c=tsCalc(run,8),t=c.rank.slice(0,8),ids=[t[0],t[7],t[3],t[4],t[1],t[6],t[2],t[5]];
+    const c=tsCalc(run,TS_NE),t=c.rank.slice(0,8),ids=[t[0],t[7],t[3],t[4],t[1],t[6],t[2],t[5]];
     const br=tsBracket(run,'F',ids,run.f.r,c.rv),oid=br.opp[run.f.r];
-    return {fin:true,R:3,ev:TS_FIN,e:8,r:run.f.r,plate:false,yr:c.rank.indexOf('you')+1,opp:c.rv[oid],avg:tsFormAvg(run,'F',run.f.r,c.rv[oid])};
+    return {fin:true,R:3,ev:TS_FIN,e:TS_NE,r:run.f.r,plate:false,yr:c.rank.indexOf('you')+1,opp:c.rv[oid],avg:tsFormAvg(run,'F',run.f.r,c.rv[oid])};
   }
   const e=run.ev.length,c=tsCalc(run,e),ev=TS_EV[e],yr=c.rank.indexOf('you')+1;
   const qual=yr<=ev.f,plOk=!qual&&!!ev.pl&&yr<=ev.f+TS_PLN;
@@ -3582,7 +3589,7 @@ function tsCfg(cur){
 function ssnStart(d){
   const u=charUser();if(!u||!(d>=0&&d<TS_D.length)) return;
   const ts=tsOf(u);
-  ts.run={v:2,d,s:Math.floor(Math.random()*99991),ev:[],r:0,pl:0,f:null};
+  ts.run={v:3,d,s:Math.floor(Math.random()*99991),ev:[],r:0,pl:0,f:null};
   ui.ssnRes=null;ui.ssnAbort=false;
   u.bp=normBp(u.bp);saveStore();cloudPushSoon();
 }
@@ -3606,7 +3613,7 @@ function ssnPlay(){
 }
 const ssnItemNames=(bp,un0)=>TOUR_ITEMS.filter(x=>bp.unl.includes(x.id)&&!un0.includes(x.id)).map(x=>x.n);
 function ssnGrant(bp,id){if(!bp.unl.includes(id)) bp.unl.push(id);}
-const ssnMult=(ts,d)=>ts.d[d].n>=1?TS_REPEAT:1;
+const ssnMult=(ts,d)=>ts.d[d].t>=1?TS_REPEAT:1;   /* stark reduziert erst, wenn die Stufe gewonnen wurde */
 /* Ein Event ist beendet: won = gewonnene Runden, R = Runden des Events, plate = Ersatzturnier, won<0 = nicht gespielt */
 function ssnEventDone(u,run,won,R,plate){
   const bp=u.bp,ts=bp.ts,D=TS_D[run.d],ev=TS_EV[run.ev.length],out={coins:0,season:null};
@@ -3616,8 +3623,8 @@ function ssnEventDone(u,run,won,R,plate){
     if(!plate&&won>=R&&mult===1) ssnGrant(bp,'extra:tpin'+run.d);
   }
   run.ev.push(won<0?-1:(plate?10+won:won));run.r=0;run.pl=0;
-  if(run.ev.length>=8){
-    const yr=tsCalc(run,8).rank.indexOf('you')+1;
+  if(run.ev.length>=TS_NE){
+    const yr=tsCalc(run,TS_NE).rank.indexOf('you')+1;
     if(yr<=8) run.f={r:0,out:0};
     else out.season=ssnFinish(u,run,yr,false);
   }
@@ -3653,7 +3660,7 @@ function ssnRecord(){
   if(gs.fin){
     if(win) run.f.r++; else run.f.out=1;
     if(!win||run.f.r>=3){
-      const yr=tsCalc(run,8).rank.indexOf('you')+1,champ=run.f.r>=3;
+      const yr=tsCalc(run,TS_NE).rank.indexOf('you')+1,champ=run.f.r>=3;
       const rank=champ?1:run.f.r===2?2:run.f.r===1?Math.max(3,Math.min(4,yr)):Math.max(5,Math.min(8,yr));
       res.season=ssnFinish(u,run,rank,champ);res.evDone=true;
     }
@@ -3678,28 +3685,34 @@ function ssnResultHtml(){
   const its=(R.items||[]).concat(R.items2||[]);
   if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
   if(R.season){const S=R.season;
-    parts.push(`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank+' von 32'}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Wiederholung: Belohnungen reduziert':'Erster Abschluss dieser Stufe'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`);}
+    parts.push(`<div class="cres ${S.champ?'win':''}"><b>${S.champ?'🏆 Tour-Sieger!':'Saison beendet: Platz '+S.rank+' von 32'}</b><div>${esc(TS_D[S.d].n)} · ${S.mult?'Stufe bereits gewonnen: Belohnungen reduziert':'Volle Belohnungen bis zum ersten Tour-Sieg'}</div><div>Saisonbonus: +${S.coins} 🪙</div></div>`);}
   return parts.join('')+`<button class="ghost" style="width:100%;margin:8px 0" data-act="ssn-close">Weiter</button>`;
 }
 /* Seite einer Rangliste */
 function ssnRankPage(run){
   const st=tsStand(run),done=run.ev.length;
   const rows=st.map(x=>`<div class="grow ${x.you?'w':''}"><b>${x.rank}.</b><span class="gm">${esc(x.name)}${x.rank<=8&&done>=1?' · Finalplatz':''}</span><span class="gd">${x.pts} Pkt.</span></div>`).join('');
-  return `<div class="rules">Stand nach ${done} von 8 Events. Die besten acht spielen das Tour-Finale.</div><div class="glist">${rows}</div>`;
+  return `<div class="rules">Stand nach ${done} von ${TS_NE} Events. Die besten acht spielen das Tour-Finale.</div><div class="glist">${rows}</div>`;
 }
 /* Seite eines Events (e = 0..7) oder des Finales (e = 8) */
 function ssnEventPage(run,e){
-  const ev=e===8?TS_FIN:TS_EV[e],D=TS_D[run.d],done=e<run.ev.length,curE=e===run.ev.length&&!run.f&&e<8,finNow=e===8&&!!run.f;
+  const ev=e===TS_NE?TS_FIN:TS_EV[e],D=TS_D[run.d],done=e<run.ev.length,curE=e===run.ev.length&&!run.f&&e<TS_NE,finNow=e===TS_NE&&!!run.f;
   const st=tsStand(run),me=st.find(x=>x.you);
   const fmtL=`${ev.m} · ${ev.d?'Double-Out':'Straight-Out'} · Best of ${ev.b} (ab dem Halbfinale +2)`;
-  let out=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(ev.n)}</b>${e<8?' · Event '+(e+1)+' von 8':' · Finale der Saison'}<br>${fmtL}</div>`;
+  let out=`<div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(ev.n)}</b>${e<TS_NE?' · Event '+(e+1)+' von '+TS_NE:' · Finale der Saison'}<br>${fmtL}</div>`;
   const info=[];
-  if(e<8){
+  if(e<TS_NE){
     info.push(['Teilnehmer',ev.f===32?'Alle 32':ev.f+' (Rang 1 bis '+ev.f+')']);
     if(ev.pl) info.push(['Ersatzturnier','Plätze '+(ev.f+1)+' bis '+(ev.f+TS_PLN)+', '+Math.round(TS_PLATE*100)+' % der Punkte und Coins']);
     info.push(['Punkte für den Sieg',ev.p]);
+    if(e===TS_NE-1) info.push(['Letztes Event','Alle 32 spielen, 1,5-fache Punkte']);
   } else { info.push(['Teilnehmer','Die besten 8 der Rangliste']);info.push(['Belohnung','Tour-Sieg, Pokal und Saisonbonus']); }
   out+=`<div class="glist">${info.map(r=>`<div class="grow"><span class="gm">${r[0]}</span><span class="gd">${r[1]}</span></div>`).join('')}</div>`;
+  if(e<TS_NE){
+    const tbl=(R,base)=>{let r='';for(let w=R;w>=0;w--) r+=`<div class="grow"><span class="gm">${w>=R?'Sieger':w===R-1?'Finalist':'Aus im '+tsRoundName(R,w)}</span><span class="gd">${Math.round(base*tsFr(R,w))} Pkt.</span></div>`;return `<div class="glist">${r}</div>`;};
+    out+=`<h2>Punkte${ev.pl?' im Hauptturnier':''}</h2>${tbl(rnOf(ev.f),ev.p)}`;
+    if(ev.pl) out+=`<h2>Punkte im Ersatzturnier</h2>${tbl(rnOf(TS_PLN),ev.p*TS_PLATE)}`;
+  }
   if(done){
     const code=run.ev[e],plate=code>=10,won=code<0?0:(plate?code-10:code);
     const c=tsCalc(run,e+1),d=c.det[e]||{},br=plate?d.plate:d.main;
@@ -3722,7 +3735,7 @@ function ssnEventPage(run,e){
       ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}`;
     }
   } else {
-    const need=e<8&&ev.f<32?`Dafür musst du in der Rangliste unter den ersten ${ev.f} stehen. Aktuell bist du auf Platz ${me.rank}.`:e<8?'Hier spielen alle mit.':`Dafür musst du nach den 8 Events unter den ersten 8 stehen. Aktuell bist du auf Platz ${me.rank}.`;
+    const need=e<TS_NE&&ev.f<32?`Dafür musst du in der Rangliste unter den ersten ${ev.f} stehen. Aktuell bist du auf Platz ${me.rank}.`:e<TS_NE?'Hier spielen alle mit.':`Dafür musst du nach den ${TS_NE} Events unter den ersten 8 stehen. Aktuell bist du auf Platz ${me.rank}.`;
     out+=`<div class="cres"><b>Noch nicht dran</b><div>${need} Spiele zuerst die Events davor.</div></div>`;
   }
   return out;
@@ -3735,11 +3748,11 @@ function renderSsn(){
   const resHtml=ssnResultHtml();
   if(!run){
     const sumP=TS_EV.reduce((a,e)=>a+e.p/100,0);
-    const body=`<div class="rules xpl">Eine Saison hat 8 Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
+    const body=`<div class="rules xpl">Eine Saison hat ${TS_NE} Events mit insgesamt 32 Teilnehmern: du und 31 feste Rivalen. Wie viele pro Event mitspielen, ist verschieden (32, 16 oder 8). Wer in der Rangliste weit hinten steht, darf bei den kleinen Events nicht starten. Bei einigen Elite-Events gibt es dann ein Ersatzturnier mit weniger Punkten und Coins. Die besten acht spielen das Tour-Finale. Belohnungen sind nur Coins und Kosmetik, es gibt keine Vorteile im Spiel. Wie stark die Gegner sind, siehst du nicht: Sie schwanken von Match zu Match.</div>`+
     TS_D.map((D,i)=>{
-      const e=ts.d[i],rep=e.n>=1,max=Math.round(D.coins*(sumP+tsRankF(1)+2));
+      const e=ts.d[i],rep=e.t>=1,max=Math.round(D.coins*(sumP+tsRankF(1)+2));
       return `<div class="ssd" style="--rc:${D.c}"><div class="ssh"><b>${esc(D.n)}</b><span style="color:${D.c}">${'★'.repeat(i+1)}${'☆'.repeat(4-i)}</span></div><small>${esc(D.t)}</small>
-      <div class="ssr">${rep?`✔ ${e.n}× abgeschlossen${e.t?' · '+e.t+'× Tour-Sieger':''}${e.b?' · bester Platz '+e.b:''} · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Erster Abschluss: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile`}</div>
+      <div class="ssr">${rep?`✔ ${e.t}× Tour-Sieger · ${e.n}× abgeschlossen · Belohnungen stark reduziert (nur noch ${Math.round(TS_REPEAT*100)} % der Coins, keine neue Kosmetik)`:`Volle Belohnungen bis zum ersten Tour-Sieg: bis zu ca. ${max} 🪙 und drei Kosmetik-Teile${e.n?' · bisher '+e.n+'× abgeschlossen, bester Platz '+e.b:''}`}</div>
       <div>${itemChips(i)}</div><button class="primary" data-act="ssn-start" data-v="${i}">Saison starten</button></div>`;
     }).join('');
     root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}${body}</div>`;
@@ -3747,37 +3760,37 @@ function renderSsn(){
   }
   const D=TS_D[run.d],done=run.ev.length,v=ui.ssnView||'hub';
   let view=v;
-  if(view==='fin'&&!(run.f||done>=8)) view='hub';
-  if(/^ev\d$/.test(view)&&+view.slice(2)>7) view='hub';
+  if(view==='fin'&&!(run.f||done>=TS_NE)) view='hub';
+  if(/^ev\d+$/.test(view)&&+view.slice(2)>=TS_NE) view='hub';
   if(view==='rank'){
     root.innerHTML=`<div class="wrap">${hdr('Rangliste','ssn-hub')}${resHtml}${ssnRankPage(run)}</div>`;return;
   }
-  if(/^ev\d$/.test(view)||view==='fin'){
-    const e=view==='fin'?8:+view.slice(2),ev=e===8?TS_FIN:TS_EV[e];
+  if(/^ev\d+$/.test(view)||view==='fin'){
+    const e=view==='fin'?TS_NE:+view.slice(2),ev=e===TS_NE?TS_FIN:TS_EV[e];
     root.innerHTML=`<div class="wrap">${hdr(ev.n,'ssn-hub')}${resHtml}${ssnEventPage(run,e)}</div>`;return;
   }
   /* Übersicht */
   const st=tsStand(run),me=st.find(x=>x.you);
   const evRow=(e)=>{
-    const ev=e===8?TS_FIN:TS_EV[e];
+    const ev=e===TS_NE?TS_FIN:TS_EV[e];
     let tag;
     if(e<done){const c=run.ev[e];tag=c<0?'nicht gespielt':(c>=10?'Ersatzturnier · '+tsStage(4,c-10):tsStage(rnOf(ev.f),c));}
-    else if(e===8){tag=run.f?'Jetzt dran':'Top 8 der Rangliste';}
+    else if(e===TS_NE){tag=run.f?'Jetzt dran':'Top 8 der Rangliste';}
     else if(e===done&&!run.f) tag='Jetzt dran';
     else tag=ev.f===32?'Alle 32':'Rang 1 bis '+ev.f;
-    const cur=(e===done&&!run.f&&e<8)||(e===8&&run.f);
-    const size=e===8?8:ev.f;
-    return `<button class="mrow ${cur?'on':''}" data-act="ssn-view" data-v="${e===8?'fin':'ev'+e}"><span class="mn">${e<done?'✔ ':''}${esc(ev.n)}</span><span class="mx">${size} Teilnehmer · ${esc(tag)}</span><span class="mc">›</span></button>`;
+    const cur=(e===done&&!run.f&&e<TS_NE)||(e===TS_NE&&run.f);
+    const size=e===TS_NE?8:ev.f;
+    return `<button class="mrow ${cur?'on':''}" data-act="ssn-view" data-v="${e===TS_NE?'fin':'ev'+e}"><span class="mn">${e<done?'✔ ':''}${esc(ev.n)}</span><span class="mx">${size} Teilnehmer · ${esc(tag)}</span><span class="mc">›</span></button>`;
   };
   let panel='';
   if(ui.ssnAbort) panel=`<div class="cres"><b>Saison abbrechen?</b><div>Der Fortschritt dieser Saison geht verloren. Bereits erhaltene Belohnungen bleiben.</div></div><div class="row"><button class="ghost" data-act="ssn-abort-no">Weiter spielen</button><button class="next" data-act="ssn-abort-yes">Abbrechen</button></div>`;
-  const evs=[0,1,2,3,4,5,6,7].map(evRow).join('');
+  const evs=TS_EV.map((_,i)=>evRow(i)).join('');
   root.innerHTML=`<div class="wrap">${hdr('Die Tour','go-modes')}${resHtml}
-    <div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von 8 Events gespielt'}</div>
+    <div class="rules" style="border-color:${D.c}"><b style="color:${D.c}">${esc(D.n)}</b> · ${run.f?'Tour-Finale':done+' von '+TS_NE+' Events gespielt'}</div>
     ${panel}
     <button class="mrow" data-act="ssn-view" data-v="rank"><span class="mn">Rangliste</span><span class="mx">Du: Platz ${me.rank} von 32 · ${me.pts} Punkte</span><span class="mc">›</span></button>
     <h2>Events</h2>${evs}
-    <h2>Finale</h2>${evRow(8)}
+    <h2>Finale</h2>${evRow(TS_NE)}
     <button class="ghost" style="width:100%;margin-top:14px" data-act="ssn-abort">Saison abbrechen</button></div>`;
 }
 const TAB_SCREENS=['ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
@@ -4657,6 +4670,7 @@ function renderGame(){
     const life=lifetimeLines(g);
     modal=`<div class="modal"><div class="card"><h2>${w?'🏆 '+esc(w.name)+' gewinnt!':(c.mode==='high'?'Unentschieden':'Spiel beendet – kein Finish geschafft')}</h2>${result}
       <table><tr>${th}</tr>${g.players.map(q=>`<tr>${tr(q)}</tr>`).join('')}</table>
+      ${x?`<div class="bests">${g.players.map(q=>`<div><b>${esc(q.name)}</b> · Bestes Leg: ${q.bl?q.bl+' Darts':'–'} · Beste Aufnahme: ${q.hi||'–'} · Bestes Finish: ${q.cf||'–'}</div>`).join('')}</div>`:''}
       ${life?`<p class="life">${life}</p>`:''}${gainLines(g)}
       <div class="row">${(w&&w.bot)||!canUndo()?'':`<button class="ghost" data-act="undo">Wurf korrigieren</button>`}${g.career?'<button class="next" data-act="car-after">Weiter in der Karriere</button>':g.ssn?'<button class="next" data-act="ssn-after">Weiter in der Tour</button>':g.tour?'<button class="next" data-act="tour-after">Weiter im Turnier</button>':g.duel?'<button class="next" data-act="duel-after">Zu den Fernduellen</button>':g.ghostGame?'<button class="next" data-act="ghost-again">Nochmal gegen den Geist</button>':NET.role==='guest'?'<div class="note" style="align-self:center">Revanche startet der Host</div>':'<button class="next" data-act="rematch">Revanche</button>'}</div>
       <div class="row" style="margin-top:8px"><button class="ghost" data-act="fv-game">Feldstatistik</button>${isStd(c.mode)?'<button class="ghost" data-act="rp-last">Wiederholung</button>':''}<button class="ghost" data-act="menu-yes">Zum Menü</button></div></div></div>`;
