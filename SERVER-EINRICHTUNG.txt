@@ -195,3 +195,6 @@ NEU IN VERSION 33: Neues Design "Treble"
 NEU IN VERSION 34
 - Neuer Name: Treble (statt OCHE).
 - Karriere und Tour neu gestaltet: Heldenkarten mit Fortschritt, Stufen- und Turnierkarten, Eventliste mit Nummern, Rangliste mit Finalgrenze, Erklärtexte einklappbar.
+
+NEU IN VERSION 35
+- Einheitliches Layout in der ganzen App: Symbole in den Seitenköpfen, Schalter statt Häkchen, Profil mit Symbol-Zeilen, Pfad mit Meilenstein-Vorschau, einheitliche Karten und Eingabefelder.

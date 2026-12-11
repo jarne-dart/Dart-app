@@ -569,6 +569,33 @@ details.how>.story{margin-bottom:10px}
 .clad b{min-width:96px;font-size:14.5px}
 .clad.now{box-shadow:inset 0 0 0 1px var(--accent)}
 .crun{border-radius:18px}
+
+/* ===== Gemeinsame Bausteine ===== */
+.hi{flex:0 0 40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel2))}
+.hi svg{width:24px;height:24px}.hi svg[viewBox="0 0 48 24"]{width:34px;height:17px}
+.ttl{gap:10px}
+.top h1{font-size:25px}
+.rules{border-left:3px solid var(--line);border-radius:12px 16px 16px 12px;padding:11px 14px;line-height:1.55}
+.chk{border-radius:16px;padding:14px 16px;justify-content:space-between;flex-direction:row-reverse;font-size:15px}
+.chk input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 48px;width:48px;height:28px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);position:relative;margin:0;transition:background .15s}
+.chk input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.chk input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.chk input[type=checkbox]:checked::after{transform:translateX(20px);background:var(--accent-ink)}
+.chips.seg{flex-wrap:nowrap;background:var(--panel);border-radius:16px;padding:4px;gap:4px}
+.chips.seg .chip{flex:1;border:0;background:transparent;border-radius:12px;padding:11px 6px;text-align:center}
+.chips.seg .chip.on{background:var(--accent);color:var(--accent-ink)}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x proximity}
+.pfms{flex:0 0 112px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-bottom:4px solid var(--rc);border-radius:16px;padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pfms .pff{background:rgba(127,127,127,.12);border-radius:12px;width:100%;display:flex;justify-content:center;overflow:hidden}
+.pfms b{font-size:13.5px;margin-top:4px}.pfms small{font-size:11.5px;color:var(--muted);line-height:1.25}
+.pfms em{font-style:normal;font-size:11.5px;color:var(--good);font-weight:700}
+.pfms.lk .pff{opacity:.35;filter:grayscale(.7)}.pfms.lk{opacity:.8}
+.medit{display:none}
+.slabel{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+button.primary,.primary{min-height:50px}
+.ghost{min-height:46px}
+input[type=text],input[type=password],input[type=number],select{min-height:48px}
+.uhint{font-size:12.5px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -3017,7 +3044,9 @@ function formatText(c){
 }
 
 /* ---------- Navigation & Bildschirme ---------- */
-const hdr=(title,back,right)=>`<div class="top"><div class="ttl">${back?`<button class="bk" data-act="${back}" aria-label="Zurück">‹</button>`:''}<h1>${title}</h1></div>${right||''}</div>`;
+const HDR_ICO={dbl:'dbl',plan:'plan',sc:'sc',wk:'wk',ghost:'ghost',tourhub:'tourhub',tour:'tourhub',duels:'duels',pfad:'pfad',stats:'stats',career:'career',cartour:'career',ssn:'ssn',char:'char',profiles:'players',join:'join',settings:'gear',account:'players',me:'players',rating:'stats',replays:'clock',replay:'clock',h100:'h100'};
+const hdrIco=()=>{const k=HDR_ICO[typeof ui!=='undefined'?ui.screen:''];return k?`<span class="hi" style="--c:${modeCol(k)}">${modeIco(k)}</span>`:'';};
+const hdr=(title,back,right)=>`<div class="top"><div class="ttl">${back?`<button class="bk" data-act="${back}" aria-label="Zurück">‹</button>`:''}${hdrIco()}<h1>${title}</h1></div>${right||''}</div>`;
 const fmtDate=t=>{try{const d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
 const LOGO=`<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0b0c0e"/><circle cx="24" cy="24" r="20" fill="none" stroke="#f2eee3" stroke-width="2.2"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="#e3412f" stroke-width="5" stroke-dasharray="4.55 4.55"/><circle cx="24" cy="24" r="14.5" fill="none" stroke="#3fbf7f" stroke-width="5" stroke-dasharray="4.55 4.55" stroke-dashoffset="-4.55" opacity=".95"/><circle cx="24" cy="24" r="8.5" fill="#0b0c0e" stroke="#f2eee3" stroke-width="1.6"/><circle cx="24" cy="24" r="4" fill="#3fbf7f"/><circle cx="24" cy="24" r="1.8" fill="#e3412f"/></svg>`;
 /* Icons: 24er Raster, Linien in currentColor */
@@ -3040,6 +3069,7 @@ const ICP={
   stats:'<path d="M4 20h16"/><path d="M5 16l4.5-5 3.5 3 6-8"/>',
   join:'<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17 12v3M20 12v2.5"/>',
   start:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   pfad:'<path d="M4 20c0-5 5-3 8-6s-2-5 2-8"/><circle cx="4" cy="20" r="1.5"/><circle cx="16" cy="5" r="1.8"/>',
   ssn:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   career:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
@@ -3053,7 +3083,7 @@ const MODE_ICO={
   pfad:['p','pfad','challenge'],ssn:['p','ssn','season'],high:['p','high','score'],clock:['p','clock','train'],dbl:['p','dbl','train'],plan:['p','plan','train'],
   sc:['p','sc','train'],wk:['p','wk','train'],ghost:['p','ghost','train'],cricket:['p','cricket','multi'],killer:['p','killer','multi'],
   tourhub:['p','bracket','multi'],duels:['p','duel','online'],stats:['p','stats','score'],join:['p','join','online'],
-  career:['p','career','challenge'],char:['p','char','multi'],players:['p','players','online'],start:['p','start','classic']
+  gear:['p','gear','train'],career:['p','career','challenge'],char:['p','char','multi'],players:['p','players','online'],start:['p','start','classic']
 };
 const modeIco=k=>{const m=MODE_ICO[k];if(!m) return '';return m[0]==='num'?IC.num(m[1]):IC.p(ICP[m[1]]);};
 const modeCol=k=>{const m=MODE_ICO[k];return m?'var(--c-'+m[2]+')':'var(--accent)';};
@@ -3642,7 +3672,7 @@ function renderChar(){
   root.innerHTML=`<div class="wrap">${hdr('Charakter')}${users}
     <div class="figbox">${figCanvas(u.id,230,300,{spin:1})}<div class="figname">${esc(u.name)}</div><div class="figtip">Zum Drehen ziehen</div></div>
     ${bar}
-    <div class="chips" style="margin:12px 0 4px"><button class="chip ${tab==='char'?'on':''}" data-act="char-tab" data-v="char">Aussehen</button><button class="chip ${tab==='pass'?'on':''}" data-act="char-tab" data-v="pass">Battle Pass</button><button class="chip ${tab==='shop'?'on':''}" data-act="char-tab" data-v="shop">Shop</button></div>
+    <div class="chips seg" style="margin:12px 0 8px"><button class="chip ${tab==='char'?'on':''}" data-act="char-tab" data-v="char">Aussehen</button><button class="chip ${tab==='pass'?'on':''}" data-act="char-tab" data-v="pass">Battle Pass</button><button class="chip ${tab==='shop'?'on':''}" data-act="char-tab" data-v="shop">Shop</button></div>
     ${body}${modal}</div>`;
 }
 function bpScrollFix(){
@@ -4205,7 +4235,7 @@ function renderPfad(){
       ${it?`<div class="ssr">Meilenstein: ${esc(it.n)}</div>`:''}
       <button class="primary" data-act="pf-start" data-v="${L}">${ch.k==='leg'?'Leg starten':'Level starten'}</button></div>`
     :`<div class="cres win"><b>🏆 Pfad abgeschlossen</b><div>Alle 100 Level sind geschafft.</div></div>`;
-  const ms=PF_ITEMS.map(x=>`<span class="crew" style="--rc:${RAR[x.r][1]}">${itemOwned(u.bp,x.id)?'✔ ':''}Level ${x.l}: ${esc(x.n)}</span>`).join('');
+  const ms=PF_ITEMS.map(x=>{const own=itemOwned(u.bp,x.id),reach=pf>=x.l;return `<div class="pfms ${own?'own':''} ${reach?'':'lk'}" style="--rc:${RAR[x.r][1]}"><div class="pff">${itemPreview(x,u,72)}</div><b>Level ${x.l}</b><small>${esc(x.n)}</small>${own?'<em>✔ erhalten</em>':''}</div>`;}).join('');
   let list='';
   for(let g=0;g<10;g++){
     list+=`<h2>Level ${g*10+1} bis ${g*10+10}</h2><div class="pflist">`;
@@ -4216,8 +4246,8 @@ function renderPfad(){
     list+='</div>';
   }
   root.innerHTML=`<div class="wrap">${hdr('Pfad','go-modes')}${top}
-    <div class="rules" style="margin-bottom:10px"><b>${pf} von 100 Leveln</b><div class="bpt" style="margin-top:6px"><i style="width:${pf}%"></i></div></div>
-    ${next}<h2>Meilensteine</h2><div>${ms}</div>${list}</div>`;
+    <div class="shero" style="--rc:var(--c-challenge)"><div class="sh1"><b>Level ${pf}</b><span class="stars">${pf} / 100 · ${Math.floor(pf/10)} von 10 Meilensteinen</span></div><div class="bpt"><i style="width:${pf}%"></i></div></div>
+    ${next}<h2>Meilensteine</h2><div class="hscroll">${ms}</div>${list}</div>`;
 }
 
 const TAB_SCREENS=['pfad','ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
@@ -4239,13 +4269,13 @@ function tabbar(){
 }
 function renderMe(){
   const u=charUser(),lv=u?bpLevel(u.bp.pts).lvl:0;
-  const row=(act,t,d)=>`<button class="mrow" data-act="${act}"><span class="mn">${t}</span><span class="md">${d}</span><span class="mc">›</span></button>`;
+  const row=(act,t,d,k)=>`<button class="mo" style="--c:${modeCol(k)}" data-act="${act}"><span class="mi">${modeIco(k)}</span><span class="mt"><b>${t}</b><small>${d}</small></span><span class="mc">›</span></button>`;
   root.innerHTML=`<div class="wrap">${hdr('Profil')}${banner()}
-    <div class="medit">${u?figCanvas(u.skin,64,64,{bust:1}):''}<div><b>${u?esc(u.name):'Noch kein Benutzer'}</b><small>${u?'Battle Pass Stufe '+lv:'Lege unter Statistik einen Benutzer an'}${cloudOn()?(ACC.token?' · Konto: '+esc(ACC.name):' · nicht angemeldet'):''}</small></div></div>
-    ${row('go-stats','Statistik','Deine Zahlen, Verlauf und Feldstatistik')}
-    ${row('go-settings','Einstellungen','Ansage, Spracheingabe und Design')}
-    ${row('go-account','Konto',cloudOn()?(ACC.token?'Angemeldet als '+esc(ACC.name):'Konto erstellen oder anmelden'):'Noch nicht freigeschaltet')}
-    ${row('join-open','Raum beitreten','Mit einem Code online mitspielen')}</div>`;
+    <div class="chero">${u?figCanvas(u.skin,76,76,{bust:1}):''}<div class="chb"><b>${u?esc(u.name):'Noch kein Benutzer'}</b><small>${u?'Battle Pass Stufe '+lv:'Lege unter Statistik einen Benutzer an'}${cloudOn()?(ACC.token?' · Konto: '+esc(ACC.name):' · nicht angemeldet'):''}</small></div></div>
+    <div class="mgrid" style="margin-top:12px">${row('go-stats','Statistik','Deine Zahlen, Verlauf und Feldstatistik','stats')}
+    ${row('go-settings','Einstellungen','Ansage, Spracheingabe und Design','gear')}
+    ${row('go-account','Konto',cloudOn()?(ACC.token?'Angemeldet als '+esc(ACC.name):'Konto erstellen oder anmelden'):'Noch nicht freigeschaltet','players')}
+    ${row('join-open','Raum beitreten','Mit einem Code online mitspielen','join')}</div></div>`;
 }
 
 /* ================= The 100 ================= */
