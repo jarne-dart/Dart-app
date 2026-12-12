@@ -313,7 +313,7 @@ canvas.fig{touch-action:none;cursor:grab;max-width:100%}
 .tabs .wrap{padding-bottom:96px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabin{max-width:560px;margin:0 auto;display:flex;align-items:flex-end}
-.tb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;background:none;border:0;color:var(--muted);font-size:9.5px;font-weight:600}
+.tb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;background:none;border:0;color:var(--muted);font-size:9.5px;font-weight:600}
 .tb.on{color:var(--accent)}
 .tb.mid i{font-style:normal;font-weight:800;font-size:15px;width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;margin-top:-20px;box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 4px var(--panel)}
 .tb.mid span{color:var(--muted)}.tb.mid.on span{color:var(--accent)}
@@ -4265,7 +4265,7 @@ const TAB_ICON={
 function tabbar(){
   const cur=TAB_OF(ui.screen);
   const b=(id,label)=>`<button class="tb ${cur===id?'on':''}" data-act="tab" data-v="${id}" aria-label="${label}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[id]}</svg><span>${label}</span></button>`;
-  return `<nav class="tabbar"><div class="tabin">${b('home','Start')}${b('modes','Spiele')}${b('career','Karriere')}${b('ssn','Tour')}${b('pfad','Pfad')}<button class="tb mid ${cur==='h100'?'on':''}" data-act="tab" data-v="h100" aria-label="The 100"><i>100</i><span>The 100</span></button>${b('char','Charakter')}${b('players','Spieler')}${b('me','Profil')}</div></nav>`;
+  return `<nav class="tabbar"><div class="tabin">${b('home','Start')}${b('modes','Spiele')}${b('career','Karriere')}${b('ssn','Tour')}<button class="tb mid ${cur==='h100'?'on':''}" data-act="tab" data-v="h100" aria-label="The 100"><i>100</i><span>The 100</span></button>${b('pfad','Pfad')}${b('char','Charakter')}${b('players','Spieler')}${b('me','Profil')}</div></nav>`;
 }
 function renderMe(){
   const u=charUser(),lv=u?bpLevel(u.bp.pts).lvl:0;
