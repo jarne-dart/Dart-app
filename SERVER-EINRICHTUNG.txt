@@ -198,3 +198,9 @@ NEU IN VERSION 34
 
 NEU IN VERSION 35
 - Einheitliches Layout in der ganzen App: Symbole in den Seitenköpfen, Schalter statt Häkchen, Profil mit Symbol-Zeilen, Pfad mit Meilenstein-Vorschau, einheitliche Karten und Eingabefelder.
+
+
+--- v37: Automatische Dart-Erkennung (3 Kameras) ---
+Kein Server noetig. Alles laeuft lokal im Browser (Seite muss ueber https geladen werden).
+Einrichtung: Einstellungen > Automatische Dart-Erkennung. Pro Kamera einmal das Board kalibrieren
+(mind. 4 Punkte antippen). Korrigierte Scans werden lokal gespeichert und lassen sich dort als ZIP exportieren.
