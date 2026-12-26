@@ -596,6 +596,8 @@ button.primary,.primary{min-height:50px}
 .ghost{min-height:46px}
 input[type=text],input[type=password],input[type=number],select{min-height:48px}
 .uhint{font-size:12.5px;line-height:1.5}
+.vcard{background:var(--panel);border:1.5px solid var(--accent);border-radius:16px;padding:14px;margin:10px 0;text-align:center}.vsay{font-size:30px;font-weight:800;line-height:1.2}.vh{font-size:12.5px;color:var(--muted);margin:6px 0}.vbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.vrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)}.vrow.cur{background:var(--panel2)}.vk{width:18px;color:var(--accent)}.vt{flex:1}.vb{display:flex;gap:6px}
+
 </style>
 </head>
 <body>
@@ -686,6 +688,7 @@ function routeKey(r,fav){
 }
 function cmpKey(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i];}return 0;}
 /* Bis zu `max` Checkout-Wege; Lieblingsweg des Benutzers zuerst, danach nach Lieblingsdoppeln sortiert */
+const CO_TABLE=(()=>{const o={};'170 T20 T20 D25|167 T20 T19 D25|164 T20 T18 D25|161 T20 T17 D25|160 T20 T20 D20|158 T20 T20 D19|157 T20 T19 D20|156 T20 T20 D18|155 T20 T19 D19|154 T20 T18 D20|153 T20 T19 D18|152 T20 T20 D16|151 T20 T17 D20|150 T20 T18 D18|149 T20 T19 D16|148 T20 T16 D20|147 T20 T17 D18|146 T20 T18 D16|145 T20 T15 D20|144 T20 T20 D12|143 T20 T17 D16|142 T20 T14 D20|141 T20 T19 D12|140 T20 T20 D10|139 T19 T14 D20|138 T20 T18 D12|137 T20 T15 D16|136 T20 T20 D8|135 S25 T20 D25|134 T20 T14 D16|133 T20 T19 D8|132 D25 T14 D20|131 T20 T13 D16|130 T20 T20 D5|129 T19 T16 D12|128 T18 T14 D16|127 T20 T17 D8|126 T19 T19 D6|125 D25 T17 D12|124 T20 T16 D8|123 T19 T16 D9|122 T18 T18 D7|121 T20 T11 D14|120 T20 S20 D20|119 T19 T12 D13|118 T20 S18 D20|117 T20 S17 D20|116 T20 S16 D20|115 T20 S15 D20|114 T20 S14 D20|113 T19 S16 D20|112 T20 S12 D20|111 T20 S11 D20|110 T20 S10 D20|109 T20 S9 D20|108 T20 S16 D16|107 T19 S18 D16|106 T20 S14 D16|105 T20 S13 D16|104 T18 S18 D16|103 T19 S14 D16|102 T20 S10 D16|101 T20 S9 D16|100 T20 D20|99 T19 S10 D16|98 T20 D19|97 T19 D20|96 T20 D18|95 T19 D19|94 T18 D20|93 T19 D18|92 T20 D16|91 T17 D20|90 T20 D15|89 T19 D16|88 T20 D14|87 T17 D18|86 T18 D16|85 T15 D20|84 T20 D12|83 T17 D16|82 D25 D16|81 T19 D12|80 T20 D10|79 T19 D11|78 T18 D12|77 T19 D10|76 T20 D8|75 T17 D12|74 T14 D16|73 T19 D8|72 T16 D12|71 T13 D16|70 T18 D8|69 T19 D6|68 T20 D4|67 T17 D8|66 T10 D18|65 T11 D16|64 T16 D8|63 T13 D12|62 T10 D16|61 T15 D8|60 S20 D20|59 S19 D20|58 S18 D20|57 S17 D20|56 S16 D20|55 S15 D20|54 S14 D20|53 S13 D20|52 S12 D20|51 S19 D16|50 S18 D16|49 S9 D20|48 S16 D16|47 S15 D16|46 S14 D16|45 S13 D16|44 S12 D16|43 S11 D16|42 S10 D16|41 S9 D16'.split('|').forEach(r=>{const p=r.split(' ');o[+p[0]]=p.slice(1).map(t=>({n:+t.slice(1),m:t[0]==='T'?3:t[0]==='D'?2:1}));});o.__proto__=null;return o;})();
 function checkoutRoutes(score,left,fav,max,master){
   max=max||1;
   if(!(score>=2&&score<=170)||left<1) return [];
@@ -695,6 +698,11 @@ function checkoutRoutes(score,left,fav,max,master){
   if(fr){
     const r=fr.map(([n,m])=>({n,m,val:n*m}));
     if(!routeError(score,r)&&r.length<=left){res.push({darts:r,fav:true});seen.add(sig(r));lastSeen.add(r[r.length-1].n);}
+  }
+  const tb=!master&&CO_TABLE[score];
+  if(tb){
+    const r=tb.map(d=>({n:d.n,m:d.m,val:d.n*d.m}));
+    if(r.length<=left&&!routeError(score,r)&&!seen.has(sig(r))){res.push({darts:r,fav:false});seen.add(sig(r));lastSeen.add(r[r.length-1].n);}
   }
   const cands=allRoutes(score,left,master).slice().sort((a,b)=>cmpKey(routeKey(a,fav),routeKey(b,fav)));
   for(const r of cands){
@@ -708,7 +716,7 @@ function checkoutRoutes(score,left,fav,max,master){
     res.push({darts:r,fav:false});seen.add(sig(r));
   }
   /* Auch wenn die Statistik ein Doppel schlecht bewertet: Ist der Standardweg deutlich sinnvoller (weniger Darts oder nur ein einfacher Single als Vorwurf), kommt er an erster Stelle */
-  if(fav&&!fr&&res.length&&cands.length){
+  if(fav&&!fr&&!tb&&res.length&&cands.length){
     const std=cands.slice().sort((a,b)=>cmpKey([a.length,routeRisk(a)].concat(routeKey(a,null).slice(1)),[b.length,routeRisk(b)].concat(routeKey(b,null).slice(1))))[0];
     const f0=res[0].darts;
     if(sig(std)!==sig(f0)&&(std.length<f0.length||(routeRisk(std)===0&&routeRisk(f0)>0))){
@@ -1907,9 +1915,13 @@ function say(text,o){
 try{if(typeof speechSynthesis!=='undefined') speechSynthesis.onvoiceschanged=()=>{if(typeof ui!=='undefined'&&ui.screen==='settings'&&typeof render==='function') render();};}catch(e){}
 const speak=(t,o)=>{
   if(NET.role==='host'&&G&&G.online&&ui.cfg.caller) netBroadcast({t:'say',text:t,lang:ui.cfg.lang,flush:!!(o&&o.flush)});
-  if(ui.cfg.caller&&!SPK.muted) say(t,o);
+  if(ui.cfg.caller&&!SPK.muted){
+    const pl=(typeof vcPlan==='function')?vcPlan(t):null;
+    if(pl||(typeof VC!=='undefined'&&(VC.busy||VC.q.length))){if(o&&o.flush) vcCancel();vcEnqueue(pl?{plan:pl}:{t,o});}
+    else say(t,o);
+  }
 };
-function speakCancel(){if(NET.role==='host') netBroadcast({t:'cancel'});if(SPK.ok){try{speechSynthesis.cancel();}catch(e){}} SPK.q=0;}
+function speakCancel(){if(typeof vcCancel==='function') vcCancel();if(NET.role==='host') netBroadcast({t:'cancel'});if(SPK.ok){try{speechSynthesis.cancel();}catch(e){}} SPK.q=0;}
 /* iOS erlaubt Sprachausgabe erst nach einer Berührung: stumme Ansage beim ersten Klick */
 function unlockSpeech(){
   if(!SPK.ok||SPK.unlocked) return;
@@ -1929,6 +1941,231 @@ function callLeg(i,setWon,done){
   const c=CL(),n=G.players[i].name,pre=isX01(G.cfg.mode)?c.shot+' ':'';
   speak(pre+(done?(isX01(G.cfg.mode)&&(G.match.setsToWin>0||G.match.legsToWin>1)?c.match(n):c.win(n)):setWon?c.set(n):c.leg(n)));
 }
+
+/* ================= Eigene Caller-Stimme (Aufnahmen je Benutzer) ================= */
+
+/* Satzvorlagen mit Spielernamen: Namen als Platzhalter, Rest wird als Bausteine aufnehmbar */
+const VC_TPL=(()=>{
+  const D=CALL.de,P1='\u0001',P2='\u0002';
+  const defs=[['leg',D.leg,'Nach dem Namen: „… gewinnt das Leg“'],['set',D.set],['win',D.win],['begins',D.begins],['next',D.next],['hit',D.hit],['out',D.out],['match',D.match],['rest',D.rest],['target',D.target]];
+  return defs.map(([id,f,hint])=>{
+    const s=f(P1,P2),segs=s.split(/([\u0001\u0002])/).filter(x=>x!==''),parts=[];
+    segs.forEach(x=>{
+      if(x===P1) parts.push({ph:'name'});
+      else if(x===P2) parts.push({ph:'num'});
+      else{const say=x.replace(/^[\s,.:;]+|[\s,.:;]+$/g,'');parts.push({say:say||'',lit:x});}
+    });
+    return {id,parts,hint,re:new RegExp('^'+segs.map(x=>x===P1?'(.+?)':x===P2?'(.+?)':x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$')};
+  });
+})();
+const VC_BASE=(()=>{
+  const L=[];
+  const teen=['eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
+  teen.forEach((w,i)=>L.push({k:'n'+(i+1),say:w,g:'Zahlen 1 bis 19',hint:i===0?'„eins“ (allein gesprochen, z. B. bei 1 Punkt)':''}));
+  L.push({k:'ein',say:'ein',g:'Bausteine',hint:'nur „ein“, wie in „einundzwanzig“'});
+  L.push({k:'und',say:'und',g:'Bausteine'});
+  L.push({k:'h',say:'hundert',g:'Bausteine',hint:'z. B. bei „hundertdreiundzwanzig“'});
+  [['t20','zwanzig'],['t30','dreißig'],['t40','vierzig'],['t50','fünfzig'],['t60','sechzig'],['t70','siebzig'],['t80','achtzig'],['t90','neunzig']].forEach(([k,w])=>L.push({k,say:w,g:'Zehner'}));
+  L.push({k:'c180',say:'Einhundertachtzig!',g:'Besondere Ansagen',hint:'so begeistert wie du magst',big:true});
+  L.push({k:'c140',say:'Hundertvierzig',g:'Besondere Ansagen',hint:'optional, sonst wird sie aus Bausteinen zusammengesetzt'});
+  L.push({k:'c100',say:'Hundert',g:'Besondere Ansagen',hint:'optional, sonst wird sie aus Bausteinen zusammengesetzt'});
+  L.push({k:'zero',say:'Keine Punkte',g:'Besondere Ansagen',hint:'optional'});
+  L.push({k:'bust',say:'Bust',g:'Besondere Ansagen',hint:'optional'});
+  L.push({k:'shot',say:'Game Shot!',g:'Besondere Ansagen',hint:'optional'});
+
+  const D=CALL.de;
+  [['miss','Daneben','Darts'],['bull','Bullseye','Darts'],['n25','Fünfundzwanzig','Darts'],['dbl','Doppel','Darts'],['trp','Triple','Darts']].forEach(([k,s,g])=>L.push({k,say:s,g,hint:k==='dbl'||k==='trp'?'Wird vor die Zahl gesetzt, z. B. „Triple zwanzig“':''}));
+  [['tie',D.tie],['go',D.go],['co',D.co],['failed',D.failed],['killer',D.killer]].forEach(([k,s])=>L.push({k,say:s,g:'Weitere Ansagen'}));
+  VC_TPL.forEach(t=>t.parts.forEach((p,i)=>{if(p.say) L.push({k:'p_'+t.id+'_'+i,say:p.say,g:'Satzteile',hint:t.hint||''});}));
+  return L;
+})();
+function vcItems(){return VC_BASE.concat(vcUsers().map(u=>({k:'nm_'+u.id,say:u.name,g:'Spielernamen',hint:'Dein Name bzw. der Name dieses Spielers'})));}
+const VC_REQ=VC_BASE.filter(x=>!['c140','c100','zero','bust','shot'].includes(x.k)).map(x=>x.k);
+const VC={have:{},haveOn:{},rec:null,idx:-1,msg:'',uid:null,ctx:null,buf:{},q:[],busy:false,cfg:(()=>{try{return JSON.parse(localStorage.getItem('treble-voice-cfg')||'{}')||{};}catch(e){return {};}})()};
+const vcSaveCfg=()=>{try{localStorage.setItem('treble-voice-cfg',JSON.stringify(VC.cfg));}catch(e){}};
+function vcDb(){
+  return new Promise((res,rej)=>{
+    if(VC.db) return res(VC.db);
+    const r=indexedDB.open('treble-voice',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('clips',{keyPath:'k'});};
+    r.onsuccess=()=>{VC.db=r.result;res(r.result);};r.onerror=()=>rej(r.error);
+  });
+}
+const vcTx=(mode,fn)=>vcDb().then(db=>new Promise((res,rej)=>{const t=db.transaction('clips',mode),s=t.objectStore('clips'),q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);}));
+const vcKey=(uid,k)=>uid+'|'+k;
+async function vcLoadOn(){
+  VC.haveOn={};const uid=VC.cfg.on;if(!uid||typeof indexedDB==='undefined') return;
+  try{const all=await vcTx('readonly',s=>s.getAll());(all||[]).forEach(r=>{if(r.uid===uid) VC.haveOn[r.name]=true;});}catch(e){}
+}
+async function vcLoadUser(uid){
+  VC.have={};if(!uid||typeof indexedDB==='undefined') return;
+  try{const all=await vcTx('readonly',s=>s.getAll());(all||[]).forEach(r=>{if(r.uid===uid) VC.have[r.name]=true;});}catch(e){}
+  render();
+}
+async function vcPut(uid,name,blob){await vcTx('readwrite',s=>s.put({k:vcKey(uid,name),uid,name,blob,mime:blob.type,t:Date.now()}));delete VC.buf[vcKey(uid,name)];VC.have[name]=true;if(uid===VC.cfg.on) VC.haveOn[name]=true;}
+async function vcDel(uid,name){await vcTx('readwrite',s=>s.delete(vcKey(uid,name)));delete VC.buf[vcKey(uid,name)];delete VC.have[name];delete VC.haveOn[name];}
+function vcCtx(){
+  if(!VC.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C) return null;VC.ctx=new C();}
+  if(VC.ctx.state==='suspended'){try{VC.ctx.resume();}catch(e){}}
+  return VC.ctx;
+}
+/* Stille vorn und hinten abschneiden, damit sich die Bausteine fluessig aneinanderreihen */
+function vcTrim(buf,ctx){
+  const d=buf.getChannelData(0),n=d.length,th=0.015,pad=Math.round(buf.sampleRate*0.015);
+  let a=0,b=n-1;while(a<n&&Math.abs(d[a])<th) a++;while(b>a&&Math.abs(d[b])<th) b--;
+  a=Math.max(0,a-pad);b=Math.min(n-1,b+pad);if(b-a<64) return buf;
+  const out=ctx.createBuffer(buf.numberOfChannels,b-a+1,buf.sampleRate);
+  for(let c=0;c<buf.numberOfChannels;c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a,b+1));
+  return out;
+}
+async function vcBuffer(uid,name){
+  const key=vcKey(uid,name);if(VC.buf[key]) return VC.buf[key];
+  const rec=await vcTx('readonly',s=>s.get(key));if(!rec||!rec.blob) return null;
+  const ctx=vcCtx();if(!ctx) return null;
+  const ab=await rec.blob.arrayBuffer();
+  const buf=await new Promise((res,rej)=>{try{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.catch) p.catch(rej);}catch(e){rej(e);}});
+  return VC.buf[key]=vcTrim(buf,ctx);
+}
+/* Zahl 0..180 in Bausteine zerlegen */
+function vcTokens(n,have){
+  if(n===180&&have.c180) return ['c180'];
+  if(n===140&&have.c140) return ['c140'];
+  if(n===100&&have.c100) return ['c100'];
+  if(n===0) return have.zero?['zero']:null;
+  const t=[];
+  if(n>=100){t.push('h');n-=100;if(n===0) return t;}
+  if(n<20){t.push('n'+n);return t;}
+  const te=Math.floor(n/10)*10,u=n%10;
+  if(u===0){t.push('t'+te);return t;}
+  t.push(u===1?'ein':'n'+u,'und','t'+te);
+  return t;
+}
+/* Text -> Liste aus Aufnahmen {k} und Systemstimme {t}; null wenn keine Aufnahme passt */
+function vcPlan(text){
+  const uid=VC.cfg.on;if(!uid||ui.cfg.lang==='en') return null;
+  const h=VC.haveOn,c=CALL.de,segs=[];
+  const numOk=VC_REQ.every(k=>h[k]);
+  const push=(t,toks)=>{if(toks&&toks.length&&toks.every(k=>h[k])) toks.forEach(k=>segs.push({k}));else if(t) segs.push({t});};
+  const num=s=>{const n=+s;return numOk&&/^\d{1,3}$/.test(s)&&n>0&&n<=180?vcTokens(n,h):null;};
+  const fixed={[c.bust]:'bust',[c.zero]:'zero',[c.s180]:'c180',[c.shot]:'shot',[c.tie]:'tie',[c.go]:'go',[c.co]:'co',[c.failed]:'failed',[c.killer]:'killer','Daneben':'miss','Bullseye':'bull','Fünfundzwanzig':'n25'};
+  let rest=text;
+  if(rest.startsWith(c.shot+' ')&&rest.length>c.shot.length+1){push(c.shot,['shot']);rest=rest.slice(c.shot.length+1);}
+  if(fixed[rest]&&h[fixed[rest]]) segs.push({k:fixed[rest]});
+  else if(num(rest)) push(rest,num(rest));
+  else if(/^(Triple|Doppel) (\d{1,2})$/.test(rest)){const m=rest.match(/^(Triple|Doppel) (\d{1,2})$/);push(m[1],[m[1]==='Triple'?'trp':'dbl']);push(m[2],num(m[2]));}
+  else{
+    let hit=false;
+    for(const t of VC_TPL){
+      const m=rest.match(t.re);if(!m) continue;hit=true;let gi=1;
+      t.parts.forEach((p,i)=>{
+        if(p.ph==='name'){const nm=m[gi++],u=STORE.users.find(x=>x.name===nm);if(u&&h['nm_'+u.id]) segs.push({k:'nm_'+u.id});else segs.push({t:nm});}
+        else if(p.ph==='num'){const s=m[gi++];push(s,num(s));}
+        else if(p.say){const k='p_'+t.id+'_'+i;if(h[k]) segs.push({k});else segs.push({t:p.say});}
+      });
+      break;
+    }
+    if(!hit) return null;
+  }
+  if(!segs.some(s=>s.k)) return null;
+  return {uid,segs};
+}
+async function vcPlay(uid,toks,gap){
+  const ctx=vcCtx();if(!ctx) return;
+  const bufs=[];for(const k of toks){const b=await vcBuffer(uid,k);if(!b) return;bufs.push(b);}
+  let t=ctx.currentTime+0.05;const end=bufs.reduce((a,b)=>a+b.duration-(gap||0.02),t);
+  for(const b of bufs){const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(t);t+=b.duration-(gap||0.02);}
+  await new Promise(r=>setTimeout(r,Math.max(50,(end-ctx.currentTime)*1000+80)));
+}
+/* Warteschlange: Aufnahmen und Systemstimme nacheinander, nicht uebereinander */
+function vcEnqueue(item){VC.q.push(item);if(!VC.busy) vcPump();}
+async function vcPump(){
+  VC.busy=true;
+  while(VC.q.length){
+    const it=VC.q.shift();
+    try{
+      if(it.plan){
+        try{pauseMic();}catch(e){}
+        let run=[];const flush=async()=>{if(run.length){const r=run;run=[];await vcPlay(it.plan.uid,r);}};
+        for(const s of it.plan.segs){
+          if(s.k) run.push(s.k);
+          else{await flush();say(s.t,it.o);const t0=Date.now();await new Promise(r=>setTimeout(r,120));while(SPK.q>0&&Date.now()-t0<9000) await new Promise(r=>setTimeout(r,80));}
+        }
+        await flush();try{resumeMic();}catch(e){}
+      }
+      else{
+        say(it.t,it.o);
+        const t0=Date.now();await new Promise(r=>setTimeout(r,120));
+        while(SPK.q>0&&Date.now()-t0<9000) await new Promise(r=>setTimeout(r,80));
+      }
+    }catch(e){}
+  }
+  VC.busy=false;
+}
+function vcCancel(){VC.q.length=0;}
+/* ---- Aufnehmen ---- */
+async function vcStart(name){
+  if(VC.rec) return;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+    const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+    const mr=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];
+    mr.ondataavailable=e=>{if(e.data&&e.data.size) ch.push(e.data);};
+    mr.onstop=async()=>{
+      st.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(ch,{type:mr.mimeType||mt||'audio/webm'});
+      VC.rec=null;
+      if(blob.size<300){VC.msg='Die Aufnahme war zu kurz, bitte noch einmal.';render();return;}
+      try{await vcPut(VC.uid,name,blob);VC.msg='';}catch(e){VC.msg='Speichern nicht möglich: '+e;}
+      render();
+    };
+    VC.rec={mr,name};mr.start(100);VC.msg='';render();
+  }catch(e){VC.rec=null;VC.msg='Kein Zugriff auf das Mikrofon. Bitte die Berechtigung erlauben.';render();}
+}
+function vcStop(){if(VC.rec&&VC.rec.mr.state!=='inactive'){try{VC.rec.mr.stop();}catch(e){}}}
+function vcUsers(){return STORE.users.filter(u=>!u.guest);}
+function renderVoice(){
+  const us=vcUsers();
+  if(!VC.uid||!us.some(u=>u.id===VC.uid)){VC.uid=us[0]?us[0].id:null;if(VC.uid) vcLoadUser(VC.uid);}
+  const done=VC_REQ.filter(k=>VC.have[k]).length,cur=VC.idx>=0?vcItems()[VC.idx]:null;
+  let body='';
+  if(!us.length) body=`<div class="rules">Lege zuerst unter „Profile“ einen Benutzer an. Die Aufnahmen gehören zu einem Benutzer.</div>`;
+  else{
+    const rec=VC.rec&&VC.rec.name;
+    const card=cur?`<div class="vcard"><div class="vsay">${esc(cur.say)}</div>${cur.hint?`<div class="vh">${esc(cur.hint)}</div>`:''}
+      <div class="vbtns">${rec===cur.k?`<button class="go" data-act="vc-stop">⏹ Stopp</button>`:`<button class="go" data-act="vc-rec" data-v="${cur.k}">⏺ ${VC.have[cur.k]?'Neu aufnehmen':'Aufnehmen'}</button>`}
+      ${VC.have[cur.k]?`<button class="ghost" data-act="vc-play" data-v="${cur.k}">▶ Anhören</button>`:''}
+      <button class="ghost" data-act="vc-next">${VC.idx<vcItems().length-1?'Weiter ▸':'Fertig'}</button></div>
+      <div class="vh">${VC.idx+1} von ${vcItems().length}. Sprich erst nach dem Tippen auf Aufnehmen, dann auf Stopp.</div></div>`:'';
+    let list='',grp='';
+    vcItems().forEach((x,i)=>{
+      if(x.g!==grp){grp=x.g;list+=`<div class="slabel" style="margin-top:12px">${esc(grp)}</div>`;}
+      list+=`<div class="vrow ${i===VC.idx?'cur':''}"><span class="vk">${VC.have[x.k]?'✓':'–'}</span><span class="vt">${esc(x.say)}</span><span class="vb"><button class="small" data-act="vc-sel" data-v="${i}">${VC.have[x.k]?'Ändern':'Aufnehmen'}</button>${VC.have[x.k]?`<button class="small" data-act="vc-play" data-v="${x.k}">▶</button><button class="small" data-act="vc-del" data-v="${x.k}">🗑</button>`:''}</span></div>`;
+    });
+    const ready=VC_REQ.every(k=>VC.have[k]);
+    body=`<div class="slabel">Benutzer</div><select data-vcuser>${us.map(u=>`<option value="${esc(u.id)}" ${u.id===VC.uid?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
+    <div class="uhint">${done} von ${VC_REQ.length} Pflicht-Aufnahmen fertig${ready?' · bereit':''}. Aus Zahlen- und Zehner-Bausteinen setzt die App jede Ansage von 1 bis 180 zusammen. Nur die 180 ist eine ganze Ansage, die darfst du richtig laut rufen.</div>
+    ${VC.msg?`<div class="banner">${esc(VC.msg)}</div>`:''}
+    <div class="row"><button class="go" data-act="vc-guide">Der Reihe nach aufnehmen</button></div>${card}
+    <label class="chk"><input type="checkbox" data-vcon ${VC.cfg.on===VC.uid?'checked':''} ${ready?'':'disabled'}> Diese Stimme als Caller verwenden</label>
+    <div class="uhint">${ready?'Namen und Sätze wie „… ist dran“ spricht weiterhin die Systemstimme.':'Zum Einschalten erst alle Pflicht-Aufnahmen machen.'}</div>${list}`;
+  }
+  root.innerHTML=`<div class="wrap">${hdr('Eigene Caller-Stimme','go-settings')}${banner()}${body}</div>`;
+}
+function voiceAction(a,v){
+  if(a==='vc-guide'){VC.idx=Math.max(0,vcItems().findIndex(x=>!VC.have[x.k]));if(VC.idx<0) VC.idx=0;}
+  else if(a==='vc-sel'){VC.idx=+v;}
+  else if(a==='vc-next'){VC.idx=VC.idx<vcItems().length-1?VC.idx+1:-1;}
+  else if(a==='vc-rec'){vcStart(v);return;}
+  else if(a==='vc-stop'){vcStop();return;}
+  else if(a==='vc-play'){const k=VC.uid;vcPlay(k,[v]);return;}
+  else if(a==='vc-del'){vcDel(VC.uid,v).then(()=>{if(VC.cfg.on===VC.uid&&VC_REQ.includes(v)){delete VC.cfg.on;vcSaveCfg();}render();});return;}
+}
+function voiceChange(d,e){
+  if(d.vcuser!==undefined){VC.uid=e.target.value;VC.idx=-1;vcLoadUser(VC.uid);}
+  else if(d.vcon!==undefined){if(e.target.checked) VC.cfg.on=VC.uid;else delete VC.cfg.on;vcSaveCfg();vcLoadOn().then(render);}
+}
+/* Beim Start: Bausteine der aktiven Stimme laden */
+try{if(VC.cfg.on&&typeof indexedDB!=='undefined'){const u0=VC.cfg.on;VC.uid=u0;setTimeout(()=>vcLoadOn(),300);}}catch(e){}
 
 /* ================= Spracheingabe ================= */
 const NUMW={
@@ -4151,6 +4388,7 @@ function renderHome(){
     <div class="brand">${LOGO}<div class="bt"><b class="wm">TREBLE</b><span class="xpl">Darts · Punkte · Duelle</span></div>
       ${cloudOn()?`<button class="acc" data-act="go-account">${ACC.token?'👤 '+esc(ACC.name):'Anmelden'}</button>`:''}</div>
     ${banner()}${NET.err?`<div class="banner">${esc(NET.err)}</div>`:''}
+    ${actCard()}
     <button class="hero" data-act="go-modes"><span class="h1">Spiel starten</span><span class="h2 xpl">Modus wählen und werfen</span><svg class="hb" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#fff6ea" stroke-opacity=".9" stroke-width="3"/><circle cx="60" cy="60" r="42" fill="none" stroke="#0b0c0e" stroke-opacity=".35" stroke-width="12" stroke-dasharray="13.2 13.2"/><circle cx="60" cy="60" r="28" fill="none" stroke="#fff6ea" stroke-opacity=".9" stroke-width="2.5"/><circle cx="60" cy="60" r="14" fill="#0b0c0e" fill-opacity=".35"/><circle cx="60" cy="60" r="5" fill="#fff6ea"/></svg></button>
     <button class="again" data-act="start" style="--c:${modeCol(c.mode)}"><span class="mi">${modeIco(c.mode)}</span><span class="at"><span>Nochmal: ${esc(MODE_NAMES[c.mode])}</span><small>${esc(slotSummary())}</small></span><span class="mc">›</span></button>
     ${ui.dgMsg?`<div class="cres win">${esc(ui.dgMsg)}</div>`:''}${homeDaily()}
@@ -4325,6 +4563,9 @@ function renderSettings(){
     <div class="slabel" style="margin-top:14px">Stimme</div>
     <select data-callvoice aria-label="Stimme">${vopts}</select>
     <div class="uhint xpl">${SPK.ok?(vs.length?`Aktuell: <b>${esc(cur?cur.name:'Standard')}</b>. Die App wählt automatisch die natürlichste Stimme deines Geräts.`:'Dein Gerät hat keine Stimme für diese Sprache gemeldet.'):'Dieser Browser hat keine Sprachausgabe.'}</div>
+    <div class="slabel" style="margin-top:14px">Eigene Stimme als Caller</div>
+    <div class="row"><button class="ghost" data-act="go-voice">🎙 Eigene Caller-Stimme aufnehmen</button></div>
+    <div class="uhint xpl">${VC.cfg.on?'Aktiv: Stimme von '+esc((findUser(VC.cfg.on)||{name:'?'}).name)+'. Punkte werden mit deiner Aufnahme angesagt.':'Nimm deine Stimme für die Punkteansagen auf. Jeder Benutzer kann seine eigene Stimme haben.'}</div>
     <div class="slabel" style="margin-top:14px">Tempo: ${(+c.callRate||1).toFixed(2)}</div>
     <input type="range" min="0.7" max="1.3" step="0.05" value="${+c.callRate||1}" data-callrate aria-label="Tempo">
     <div class="slabel" style="margin-top:10px">Tonhöhe: ${(+c.callPitch||1).toFixed(2)}</div>
@@ -5869,11 +6110,40 @@ if(navOk()) window.addEventListener('popstate',()=>{
   render();
 });
 
+const ACT_K='treble-active-game';
+let actTimer=0;
+function actSaveGame(){
+  try{
+    if(!G||G.online||(typeof REPLAY!=='undefined'&&REPLAY)) return;
+    if(G.phase==='over'){clearTimeout(actTimer);localStorage.removeItem(ACT_K);return;}
+    clearTimeout(actTimer);
+    actTimer=setTimeout(()=>{try{if(!G||G.online||G.phase==='over') return;localStorage.setItem(ACT_K,JSON.stringify({v:1,t:Date.now(),G,hist:HIST.slice(-12),input:ui.input}));}catch(e){}},150);
+  }catch(e){}
+}
+function actLoad(){
+  try{
+    const o=JSON.parse(localStorage.getItem(ACT_K)||'null');
+    if(!o||o.v!==1||!o.G||!o.G.cfg||Date.now()-o.t>5*864e5||o.G.phase==='over') return null;
+    return o;
+  }catch(e){return null;}
+}
+function actResume(){
+  const o=actLoad();if(!o) return;
+  G=o.G;HIST=Array.isArray(o.hist)?o.hist:[];committed=null;ui.edit=null;ui.addDart=false;ui.legWait=false;
+  ui.input=o.input||'keys';ui.screen='game';ui.askMenu=false;
+}
+function actCard(){
+  const o=actLoad();if(!o) return '';
+  const g=o.G,names=g.players.map(p=>esc(p.name)).join(' – ');
+  const sc=isX01(g.cfg.mode)?g.players.map(p=>p.score).join(' : '):'';
+  return `<div class="resume"><div class="rt"><b>Spiel fortsetzen</b><span>${esc(MODE_NAMES[g.cfg.mode]||g.cfg.mode)} · ${names}${sc?' · '+sc:''}</span></div><div class="rb"><button class="small go" data-act="act-resume">Fortsetzen</button><button class="small" data-act="act-drop">Verwerfen</button></div></div>`;
+}
 function render(){
   navTrack();
   if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('nohelp',ui.cfg.help===false);
-  ({home:renderHome,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,pfad:renderPfad,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin,cams:renderCams,camcal:renderCamCal,camview:renderCamView}[ui.screen]||renderGame)();
+  ({home:renderHome,voice:renderVoice,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,pfad:renderPfad,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin,cams:renderCams,camcal:renderCamCal,camview:renderCamView}[ui.screen]||renderGame)();
   acSync();
+  actSaveGame();
   try{if(document.documentElement&&document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme',themeOf(ui.cfg.theme));}catch(e){}
   netSync();
   if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('gamemode',ui.screen==='game');
@@ -5947,6 +6217,10 @@ root.addEventListener('click',e=>{
   else if(a==='cancelnew'){ui.newSlot=null;ui.err='';}
   else if(a==='stats'||a==='go-stats'){ui.screen='stats';ui.msg='';ui.exportText='';ui.editUser=null;}
   else if(a==='go-modes'){ui.screen='modes';}
+  else if(a==='go-voice'){ui.screen='voice';VC.idx=-1;VC.msg='';VC.uid=null;}
+  else if(a.startsWith('vc-')){voiceAction(a,v);}
+  else if(a==='act-resume'){actResume();}
+  else if(a==='act-drop'){try{localStorage.removeItem(ACT_K);}catch(e){}}
   else if(a==='ach-open'){ui.achUser=ui.achUser===v?null:v;}
   else if(a==='sk-claim'){const u=charUser();if(u){const r=skClaim(u);if(r){const n=['Tagesbonus: +'+r.coins+' Coins (Serie '+r.n+')'];if(r.item) n.push('Neu: '+r.item);achSync(u).forEach(x=>n.push(x));ui.dgMsg=n.join(' · ');saveStore();cloudPushSoon();}}}
   else if(a==='go-dbl'){ui.screen='dbl';DBL.done=null;DBL.run=null;}
@@ -6209,6 +6483,7 @@ root.addEventListener('change',e=>{
   if(d.joinuid!==undefined){const u=findUser(e.target.value);ui.join.uid=u?u.id:'';if(u) ui.join.name=u.name;render();return;}
   if(d.opt){ui.cfg[d.opt]=e.target.checked;saveSetup();if(d.opt==='help'&&document.body&&document.body.classList) document.body.classList.toggle('nohelp',!e.target.checked);}
   else if(d.callvoice!==undefined){ui.cfg.callVoice=e.target.value;saveSetup();}
+  else if(d.vcuser!==undefined||d.vcon!==undefined){voiceChange(d,e);}
   else if(d.callrate!==undefined){ui.cfg.callRate=+e.target.value||1;saveSetup();}
   else if(d.callpitch!==undefined){ui.cfg.callPitch=+e.target.value||1;saveSetup();}
   else if(d.botavg!==undefined){saveSetup();}
