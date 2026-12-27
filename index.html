@@ -733,6 +733,62 @@ function checkout(score,left,fav,master){
   return r.length?r[0].darts:null;
 }
 
+/* ================= Aufbau-Empfehlung (wenn kein Checkout mehr moeglich ist) ================= */
+/* Regeln aus gaengiger Dart-Strategie: auf ein Lieblingsdoppel aufbauen (32 > 40 > 16 > 8 ...), gerade Restzahlen,
+   Bogey-Zahlen (159, 162, 163, 165, 166, 168, 169) vermeiden, moeglichst mit einem Zwei-Dart-Checkout in die naechste Aufnahme. */
+const SU_PREF={32:10,40:9,16:9,8:8,24:7,36:6,20:6,12:5,28:5,4:4,18:4,22:3,26:3,30:3,34:3,38:4,10:4,14:3,6:3,2:2,50:5};
+const SU_T=(()=>{const L=[];
+  [20,19,18,17,16,15].forEach(n=>L.push({n,m:3,val:n*3,pen:n>=18?0:.25}));
+  for(let n=20;n>=1;n--) L.push({n,m:1,val:n,pen:n>=15?.05:.3});
+  L.push({n:25,m:1,val:25,pen:.2},{n:25,m:2,val:50,pen:.15});
+  return L;})();
+const SU_MEMO={};
+function suMin(L,master){
+  const k=L+'|'+(master?1:0);if(k in SU_MEMO) return SU_MEMO[k];
+  let r={d:9,dbl:0};
+  if(L>=2&&L<=170) for(let d=1;d<=3;d++){const c=checkoutRoutes(L,d,null,1,master);if(c.length){const rt=c[0].darts;r={d,dbl:rt[rt.length-1].val};break;}}
+  return SU_MEMO[k]=r;
+}
+function suLeave(L,master){
+  if(L<2) return -9999;
+  const m=suMin(L,master);
+  if(m.d>3) return L>170?(L<=230?18:10):4;      // Bogey oder zu hoch
+  const base=[0,100,76,52][m.d];
+  const pf=m.d===1?(SU_PREF[L]||2):(SU_PREF[m.dbl]||2)*.5;
+  return base+pf;
+}
+function suBest(R,d,master,memo){
+  const k=R+'|'+d;if(memo[k]) return memo[k];
+  let best=null;
+  for(const t of SU_T){
+    const R2=R-t.val;if(R2<2) continue;
+    let v,seq;
+    if(d===1){v=suLeave(R2,master);seq=[t];}
+    else{
+      const m=suMin(R2,master);
+      if(m.d<=d-1){v=300+(SU_PREF[m.dbl]||2);seq=[t];}   // in derselben Aufnahme noch zu schaffen
+      else{const s=suBest(R2,d-1,master,memo);if(!s) continue;v=s.v;seq=[t].concat(s.seq);}
+    }
+    v-=t.pen;
+    if(!best||v>best.v+1e-9) best={v,seq};
+  }
+  return memo[k]=best;
+}
+/* Rueckgabe: {darts:[...], leave, dbl} oder null */
+function setupAdvice(score,left,master){
+  if(!(score>=2&&score<=230)||left<1) return null;
+  if(score<=170&&suMin(score,master).d<=left) return null;
+  const b=suBest(score,left,master,{});
+  if(!b) return null;
+  const leave=score-b.seq.reduce((a,t)=>a+t.val,0),m=suMin(leave,master);
+  return {darts:b.seq,leave,dbl:m.d===1?leave:(m.d<=3?m.dbl:0),bogey:leave<=170&&m.d>3};
+}
+function setupHTML(s){
+  if(!s) return '';
+  const dd=s.leave<=40&&s.leave%2===0&&s.leave>=2?` (D${s.leave/2})`:s.leave===50?' (Bull)':'';
+  return `<span class="route setup">${s.darts.map(lbl).join(' ')} <i>→</i> ${s.leave}${dd}</span>`;
+}
+
 /* ================= Benutzer & dauerhafte Statistik ================= */
 let storageOK=true;
 try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){storageOK=false;}
@@ -1412,12 +1468,14 @@ function newGame(cfg){
   const players=Array.from({length:c.players},(_,i)=>{
     const sl=(c.slots&&c.slots[i])||{},u=(sl.bot||sl.remote)?null:findUser(sl.uid),hc=(isStd(mode)&&sl.hc)||{};
     const p={name:'',uid:u?u.id:null,bot:sl.bot||0,darts:0,f:{},vis:[]};
+    const u2=(!sl.bot&&!sl.remote&&u&&!c.online&&sl.uid2&&sl.uid2!==u.id)?findUser(sl.uid2):null;
+    if(u2){p.uid2=u2.id;p.mi=0;p.mn=[u.name,u2.name];}
     if(sl.ghost&&sl.ghost.v){p.ghost=1;p.gd=[].concat(...sl.ghost.v);p.gi=0;}
     if(sl.bot&&sl.bavg>0) p.bavg=sl.bavg;
     if(sl.bot&&sl.bvar>0) p.bvar=sl.bvar;
     p.sk=sl.remote?normSkin(sl.rsk):sl.bot?(sl.bskin?normSkin(sl.bskin):botSkin(sl.bot)):u?u.skin:normSkin(null);
     if(sl.remote) p.bot=0;
-    p.name=sl.remote?(sl.rname||'Online '+(i+1)):sl.bot?(sl.bname||botLabel(sl)):u?u.name:((sl.guest||'').trim()||('Gast '+(i+1)));
+    p.name=sl.remote?(sl.rname||'Online '+(i+1)):sl.bot?(sl.bname||botLabel(sl)):u2?(u.name+' & '+u2.name):u?u.name:((sl.guest||'').trim()||('Gast '+(i+1)));
     if(c.online){p.owner=sl.remote?sl.cid:'host';if(sl.remote){p.ruid=sl.ruid;p.off=!NET.conns[sl.cid];}}
     if(isX01(mode)){
       const start=is121(mode)?121:(hc.start>0?hc.start:+mode);
@@ -1542,9 +1600,9 @@ function commitStats(){
   if(G.duel&&G.duel.kind==='rec'){duelGameOver();return;}
   try{rpSave(G);}catch(e){}
   const m=G.cfg.mode;
-  G.players.forEach((p,i)=>{
-    const u=statUser(p);
-    if(!u) return;
+  G.players.forEach((p0,i)=>{
+   statUsers(p0).forEach((u,k)=>{
+    const p=p0.uid2?Object.assign({},p0,{darts:(p0.mst&&p0.mst[k]?p0.mst[k].d:0),pts:(p0.mst&&p0.mst[k]?p0.mst[k].p:0),hi:(p0.mst&&p0.mst[k]?p0.mst[k].h:0)}):p0;
     const win=i===G.winner,s=u.st;
     if(isStd(m)){
       const x=s.x01;x.games++;if(win)x.wins++;x.darts+=p.darts;x.pts+=p.pts;x.dAtt+=p.dAtt;x.dHit+=p.dHit;x.hi=Math.max(x.hi,p.hi);
@@ -1576,6 +1634,7 @@ function commitStats(){
     if(notes.length) committed.notes[u.id]=notes;
     u.games=[{t:Date.now(),mode:m,win,vs:G.players.filter((_,j)=>j!==i).map(q=>q.name).join(', '),
       avg:isStd(m)&&p.darts?Math.round(p.pts/p.darts*30)/10:null,co:isStd(m)&&p.dAtt?Math.round(p.dHit/p.dAtt*100):null}].concat(u.games||[]).slice(0,5);
+   });
   });
   delete G.rt0;
   careerRecord();
@@ -1630,13 +1689,12 @@ function bpAward(u,g,i,win){
 function gainLines(g){
   if(!committed||committed.gid!==g.gid) return '';
   const out=[];
-  g.players.forEach(q=>{
-    const u=statUser(q);
+  g.players.forEach(q0=>statUsers(q0).forEach(u=>{
     if(u&&committed.notes&&committed.notes[u.id]) out.push(`<div class="gain">${committed.notes[u.id].map(esc).join('<br>')}</div>`);
     const x=u&&committed.gain[u.id];
     if(!x) return;
     out.push(`<div class="gain"><b>${esc(u.name)}</b>: +${x.pts} Battle-Pass-Punkte${x.bonus.length?` (erster Sieg gegen ${x.bonus.map(esc).join(', ')}: +${BP_FIRST*x.bonus.length})`:''}${x.to>x.from?`<br>Stufe ${x.to} erreicht${x.items.length?': neu '+x.items.map(esc).join(', '):''}`:''}${x.coins>0?`<br>+${x.coins} Coins`:''}</div>`);
-  });
+  }));
   return out.join('');
 }
 
@@ -1646,6 +1704,7 @@ function legWon(i){
   if(isStd(g.cfg.mode)){
     const pw=g.players[i],first=(m.first+m.totalLegs)%n===i;
     logAct([3,i]);
+    if(pw.uid2) duoAcc(pw);
     pw.vis.push(g.turn.map(d=>[d.n,d.m]));if(pw.out==='double') pw.co=Math.max(pw.co||0,g.turnStart||0);
     const dts=pw.vis.reduce((a,v)=>a+v.length,0);
     pw.cf=Math.max(pw.cf||0,g.turnStart||0);if(!pw.bl||dts<pw.bl) pw.bl=dts;
@@ -1816,6 +1875,7 @@ function nextPlayer(){
   }
   if(isStd(m)&&g.turn.length<3) p.darts+=3-g.turn.length;
   if(isX01(m)) p.last=g.bust?0:g.turnPts;
+  if(p.uid2){duoAcc(p);duoSwap(p);}
   let txt=`${p.name}: ${darts}`;
   if(g.bust) txt+=' · BUST';
   else if(g.checked) txt+=` · Checkout ${p.target} ✔`;
@@ -1931,11 +1991,11 @@ function callTurn(name,wasBust,pts){
   const c=CL(),m=G.cfg.mode;
   if(isX01(m)&&!is121(m)){
     if(!wasBust) speak(pts===180?c.s180:pts===0?c.zero:String(pts));
-    if(ui.cfg.callRest&&isStd(m)) speak(c.rest(cur().name,cur().score));
-    else speak(c.next(cur().name));
+    if(ui.cfg.callRest&&isStd(m)) speak(c.rest(mName(cur()),cur().score));
+    else speak(c.next(mName(cur())));
   } else if(is121(m)){
-    speak(c.target(cur().name,cur().target));
-  } else if(G.players.length>1) speak(c.next(cur().name));
+    speak(c.target(mName(cur()),cur().target));
+  } else if(G.players.length>1) speak(c.next(mName(cur())));
 }
 function callLeg(i,setWon,done){
   const c=CL(),n=G.players[i].name,pre=isX01(G.cfg.mode)?c.shot+' ':'';
@@ -1958,17 +2018,28 @@ const VC_TPL=(()=>{
     return {id,parts,hint,re:new RegExp('^'+segs.map(x=>x===P1?'(.+?)':x===P2?'(.+?)':x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$')};
   });
 })();
+
+/* Deutsche Zahlwoerter (1..999) und alle mit drei Darts erreichbaren Punktzahlen */
+const VC_DE=n=>{
+  const E=['','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'],T=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+  const sub=m=>m<20?(m===1?'eins':E[m]):(m%10?(m%10===1?'ein':E[m%10])+'und'+T[Math.floor(m/10)]:T[m/10]);
+  return n>=100?'hundert'+(n%100?(n%100===1?'eins':sub(n%100)):''):sub(n);
+};
+const VC_SCORES=(()=>{
+  const d=new Set([0,25,50]);for(let i=1;i<=20;i++){d.add(i);d.add(2*i);d.add(3*i);}
+  const s=new Set();for(const a of d)for(const b of d)for(const c of d) if(a+b+c<=180) s.add(a+b+c);
+  return [...s].filter(x=>x>0).sort((a,b)=>a-b);
+})();
+const vcZK=n=>n===180?'c180':'z'+n;
 const VC_BASE=(()=>{
   const L=[];
+  VC_SCORES.forEach(n=>{const lo=Math.floor((n-1)/20)*20+1;L.push({k:vcZK(n),say:n===180?'Einhundertachtzig!':VC_DE(n),g:'Punkte '+lo+' bis '+Math.min(180,lo+19),hint:n===180?'so begeistert wie du magst':'',big:n===180});});
   const teen=['eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
-  teen.forEach((w,i)=>L.push({k:'n'+(i+1),say:w,g:'Zahlen 1 bis 19',hint:i===0?'„eins“ (allein gesprochen, z. B. bei 1 Punkt)':''}));
-  L.push({k:'ein',say:'ein',g:'Bausteine',hint:'nur „ein“, wie in „einundzwanzig“'});
-  L.push({k:'und',say:'und',g:'Bausteine'});
-  L.push({k:'h',say:'hundert',g:'Bausteine',hint:'z. B. bei „hundertdreiundzwanzig“'});
-  [['t20','zwanzig'],['t30','dreißig'],['t40','vierzig'],['t50','fünfzig'],['t60','sechzig'],['t70','siebzig'],['t80','achtzig'],['t90','neunzig']].forEach(([k,w])=>L.push({k,say:w,g:'Zehner'}));
-  L.push({k:'c180',say:'Einhundertachtzig!',g:'Besondere Ansagen',hint:'so begeistert wie du magst',big:true});
-  L.push({k:'c140',say:'Hundertvierzig',g:'Besondere Ansagen',hint:'optional, sonst wird sie aus Bausteinen zusammengesetzt'});
-  L.push({k:'c100',say:'Hundert',g:'Besondere Ansagen',hint:'optional, sonst wird sie aus Bausteinen zusammengesetzt'});
+  teen.forEach((w,i)=>L.push({k:'n'+(i+1),say:w,g:'Bausteine (optional)',hint:i===0?'für Restpunkte über 180 und ähnliches':''}));
+  L.push({k:'ein',say:'ein',g:'Bausteine (optional)',hint:'nur „ein“, wie in „einundzwanzig“'});
+  L.push({k:'und',say:'und',g:'Bausteine (optional)'});
+  L.push({k:'h',say:'hundert',g:'Bausteine (optional)',hint:'z. B. bei „hundertdreiundzwanzig“'});
+  [['t20','zwanzig'],['t30','dreißig'],['t40','vierzig'],['t50','fünfzig'],['t60','sechzig'],['t70','siebzig'],['t80','achtzig'],['t90','neunzig']].forEach(([k,w])=>L.push({k,say:w,g:'Bausteine (optional)'}));
   L.push({k:'zero',say:'Keine Punkte',g:'Besondere Ansagen',hint:'optional'});
   L.push({k:'bust',say:'Bust',g:'Besondere Ansagen',hint:'optional'});
   L.push({k:'shot',say:'Game Shot!',g:'Besondere Ansagen',hint:'optional'});
@@ -1980,7 +2051,7 @@ const VC_BASE=(()=>{
   return L;
 })();
 function vcItems(){return VC_BASE.concat(vcUsers().map(u=>({k:'nm_'+u.id,say:u.name,g:'Spielernamen',hint:'Dein Name bzw. der Name dieses Spielers'})));}
-const VC_REQ=VC_BASE.filter(x=>!['c140','c100','zero','bust','shot'].includes(x.k)).map(x=>x.k);
+const VC_REQ=VC_SCORES.map(vcZK);
 const VC={have:{},haveOn:{},rec:null,idx:-1,msg:'',uid:null,ctx:null,buf:{},q:[],busy:false,cfg:(()=>{try{return JSON.parse(localStorage.getItem('treble-voice-cfg')||'{}')||{};}catch(e){return {};}})()};
 const vcSaveCfg=()=>{try{localStorage.setItem('treble-voice-cfg',JSON.stringify(VC.cfg));}catch(e){}};
 function vcDb(){
@@ -2028,6 +2099,7 @@ async function vcBuffer(uid,name){
 }
 /* Zahl 0..180 in Bausteine zerlegen */
 function vcTokens(n,have){
+  if(have[vcZK(n)]) return [vcZK(n)];
   if(n===180&&have.c180) return ['c180'];
   if(n===140&&have.c140) return ['c140'];
   if(n===100&&have.c100) return ['c100'];
@@ -2044,9 +2116,8 @@ function vcTokens(n,have){
 function vcPlan(text){
   const uid=VC.cfg.on;if(!uid||ui.cfg.lang==='en') return null;
   const h=VC.haveOn,c=CALL.de,segs=[];
-  const numOk=VC_REQ.every(k=>h[k]);
   const push=(t,toks)=>{if(toks&&toks.length&&toks.every(k=>h[k])) toks.forEach(k=>segs.push({k}));else if(t) segs.push({t});};
-  const num=s=>{const n=+s;return numOk&&/^\d{1,3}$/.test(s)&&n>0&&n<=180?vcTokens(n,h):null;};
+  const num=s=>{const n=+s;return /^\d{1,3}$/.test(s)&&n>0&&n<=180?vcTokens(n,h):null;};
   const fixed={[c.bust]:'bust',[c.zero]:'zero',[c.s180]:'c180',[c.shot]:'shot',[c.tie]:'tie',[c.go]:'go',[c.co]:'co',[c.failed]:'failed',[c.killer]:'killer','Daneben':'miss','Bullseye':'bull','Fünfundzwanzig':'n25'};
   let rest=text;
   if(rest.startsWith(c.shot+' ')&&rest.length>c.shot.length+1){push(c.shot,['shot']);rest=rest.slice(c.shot.length+1);}
@@ -2143,11 +2214,11 @@ function renderVoice(){
     });
     const ready=VC_REQ.every(k=>VC.have[k]);
     body=`<div class="slabel">Benutzer</div><select data-vcuser>${us.map(u=>`<option value="${esc(u.id)}" ${u.id===VC.uid?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
-    <div class="uhint">${done} von ${VC_REQ.length} Pflicht-Aufnahmen fertig${ready?' · bereit':''}. Aus Zahlen- und Zehner-Bausteinen setzt die App jede Ansage von 1 bis 180 zusammen. Nur die 180 ist eine ganze Ansage, die darfst du richtig laut rufen.</div>
+    <div class="uhint">${done} von ${VC_REQ.length} Punktansagen aufgenommen${ready?' · bereit':''}. Jede mit drei Darts erreichbare Punktzahl von 1 bis 180 wird einzeln eingesprochen, die 180 darfst du richtig laut rufen. Die Bausteine am Ende sind optional.</div>
     ${VC.msg?`<div class="banner">${esc(VC.msg)}</div>`:''}
     <div class="row"><button class="go" data-act="vc-guide">Der Reihe nach aufnehmen</button></div>${card}
     <label class="chk"><input type="checkbox" data-vcon ${VC.cfg.on===VC.uid?'checked':''} ${ready?'':'disabled'}> Diese Stimme als Caller verwenden</label>
-    <div class="uhint">${ready?'Namen und Sätze wie „… ist dran“ spricht weiterhin die Systemstimme.':'Zum Einschalten erst alle Pflicht-Aufnahmen machen.'}</div>${list}`;
+    <div class="uhint">${ready?'Namen und Sätze wie „… ist dran“ spricht weiterhin die Systemstimme.':'Zum Einschalten erst alle ${VC_REQ.length} Punktansagen aufnehmen.'}</div>${list}`;
   }
   root.innerHTML=`<div class="wrap">${hdr('Eigene Caller-Stimme','go-settings')}${banner()}${body}</div>`;
 }
@@ -2428,6 +2499,24 @@ function canUndo(){
   return histLen()>0;
 }
 /* Welcher lokale Benutzer bekommt die Statistik dieses Spielers? (online: nur der eigene Spieler) */
+function statUsers(p){
+  const a=statUser(p);if(!a) return [];
+  if(p.uid2){const b=findUser(p.uid2);if(b&&b.id!==a.id) return [a,b];}
+  return [a];
+}
+const mName=p=>p.uid2&&p.mn?p.mn[p.mi||0]:p.name;
+function duoAcc(p){
+  if(!p.uid2) return;
+  p.mst=p.mst||[{d:0,p:0,h:0},{d:0,p:0,h:0}];
+  const m=p.mst[p.mi||0];
+  m.d+=(p.darts||0)-(p.mdl||0);m.p+=(p.pts||0)-(p.mlp||0);m.h=Math.max(m.h,G.turnPts||0);
+  p.mdl=p.darts||0;p.mlp=p.pts||0;
+}
+function duoSwap(p){
+  if(!p.uid2) return;
+  p.mi=(p.mi||0)^1;
+  const u=findUser(p.mi?p.uid2:p.uid);if(u) p.sk=u.skin;
+}
 function statUser(p){
   if(!p) return null;
   if(!p.owner) return findUser(p.uid);
@@ -2959,7 +3048,14 @@ function slotRow(i){
         <div><label>Start (In)</label><select data-hc="in" data-i="${i}">${o([['','Standard'],['straight','Straight-In'],['double','Double-In']],hc.in)}</select></div></div>`;
     }
   }
-  return `<div class="srow"><div class="slabel">Spieler ${i+1}</div><select data-slot="${i}" aria-label="Benutzer für Spieler ${i+1}">${opts}</select>${extra}${hcHtml}</div>`;
+  let duoHtml='';
+  if(u&&!sl.bot&&!sl.remote&&!c.online&&STORE.users.length>1){
+    if(sl.uid2&&(!findUser(sl.uid2)||sl.uid2===u.id)) sl.uid2=null;
+    const used2=new Set(c.slots.slice(0,c.players).flatMap((s,j)=>j===i?[]:[s.uid,s.uid2]).filter(Boolean));
+    used2.add(u.id);
+    duoHtml=`<div class="duorow"><label>👥 Duo mit</label><select data-duo="${i}" aria-label="Duo-Partner für Spieler ${i+1}"><option value="">– allein –</option>${STORE.users.map(x=>`<option value="${esc(x.id)}" ${x.id===sl.uid2?'selected':''} ${used2.has(x.id)?'disabled':''}>${esc(x.name)}</option>`).join('')}</select></div>${sl.uid2?`<div class="uhint">Duo: ${esc(u.name)} und ${esc(findUser(sl.uid2).name)} werfen abwechselnd für einen Platz. Ergebnis und Belohnung zählen für beide.</div>`:''}`;
+  } else if(sl.uid2) sl.uid2=null;
+  return `<div class="srow"><div class="slabel">Spieler ${i+1}</div><select data-slot="${i}" aria-label="Benutzer für Spieler ${i+1}">${opts}</select>${extra}${duoHtml}${hcHtml}</div>`;
 }
 
 function formatText(c){
@@ -3774,6 +3870,28 @@ function ssnAbort(){
   const u=charUser();if(!u) return;
   tsOf(u).run=null;ui.ssnAbort=false;ui.ssnRes=null;u.bp=normBp(u.bp);saveStore();cloudPushSoon();
 }
+const ssnKey=c=>JSON.stringify([c.e,c.r,c.R,!!c.fin,!!c.plate,c.opp&&c.opp.name]);
+function ssnDuoPartner(u){
+  if(!ui.ssnDuo||ui.ssnDuo===u.id) return null;
+  return findUser(ui.ssnDuo)||null;
+}
+function ssnDuoSync(u,u2,cur){
+  const r2=u2&&tsOf(u2).run;if(!r2) return false;
+  const c2=tsCurrent(r2);
+  if(c2.out||(tsOf(u).run&&tsOf(u).run.d)!==r2.d) return false;
+  return ssnKey(c2)===ssnKey(cur);
+}
+function ssnDuoHtml(run,cur){
+  const u=charUser();if(!u||STORE.users.length<2) return '';
+  const u2=ssnDuoPartner(u);
+  let hint='';
+  if(u2){
+    hint=ssnDuoSync(u,u2,cur)
+      ?`<div class="uhint">✔ ${esc(u2.name)} steht im gleichen Turnier und in der gleichen Runde. Der Turnierfortschritt zählt für beide, die Turnier-Belohnung (Coins) wird geteilt.</div>`
+      :`<div class="uhint">${esc(u2.name)} steht nicht im selben Turnierstand. Nur die Match-Belohnungen (XP, Battle-Pass-Punkte) zählen für beide, der Turnierfortschritt nur für ${esc(u.name)}.</div>`;
+  }
+  return `<div class="duorow"><label>👥 Duo mit</label><select data-duot="1" aria-label="Duo-Partner"><option value="">– allein –</option>${STORE.users.filter(x=>x.id!==u.id).map(x=>`<option value="${esc(x.id)}" ${u2&&x.id===u2.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>${hint}`;
+}
 function ssnPlay(){
   const u=charUser();if(!u) return;
   const run=tsOf(u).run;if(!run) return;
@@ -3781,11 +3899,12 @@ function ssnPlay(){
   if(!cur.fin&&cur.plate) run.pl=1;
   const mc=tsCfg(cur),lvl=botLevelOf(cur.avg);
   const cfg=Object.assign({},ui.cfg,{mode:mc.mode,players:2,doubleOut:mc.doubleOut,doubleIn:false,skip:false,easy:false,bull:false,legsBo:mc.legsBo,setsBo:0,starter:(cur.e+cur.r)%2,online:false,
-    slots:[{uid:u.id,bot:0},{bot:lvl,bavg:cur.avg,bvar:.075,bname:cur.opp.name,bskin:cur.opp.sk}]});
+    slots:[{uid:u.id,uid2:(ssnDuoPartner(u)||{}).id||null,bot:0},{bot:lvl,bavg:cur.avg,bvar:.075,bname:cur.opp.name,bskin:cur.opp.sk}]});
   cfg.setsBo=mc.setsBo;
   unlockSpeech();ui.ssnRes=null;
   newGame(cfg);
   G.ssn={uid:u.id,e:cur.e,r:cur.r,R:cur.R,fin:cur.fin,plate:!!cur.plate,opp:cur.opp.name,done:false};
+  {const u2=ssnDuoPartner(u);if(u2&&ssnDuoSync(u,u2,cur)) G.ssn.uid2=u2.id;}
   ui.screen='game';
   u.bp=normBp(u.bp);saveStore();
 }
@@ -3831,6 +3950,25 @@ function ssnSkip(){
 function ssnRecord(){
   const gs=G&&G.ssn;if(!gs||gs.done) return;
   const u=findUser(gs.uid);if(!u) return;
+  const u2=gs.uid2?findUser(gs.uid2):null;
+  if(!u2||!tsOf(u2).run){ssnRec1(gs,u,false);return;}
+  const c1=u.bp.ce,c2=u2.bp.ce;
+  const res=ssnRec1(gs,u,false);gs.done=false;if(!res){return;}
+  const res2=ssnRec1(gs,u2,true);
+  if(res&&res.evDone){
+    /* gemeinsam gespielt: Turnier-Coins werden geteilt, Kosmetik bekommen beide */
+    const d1=u.bp.ce-c1,d2=u2.bp.ce-c2;
+    u.bp.ce=c1+Math.ceil(d1/2);u2.bp.ce=c2+Math.ceil(d2/2);
+    res.evCoins=Math.ceil((res.evCoins||0)/2);
+    if(res.season) res.season.coins=Math.ceil((res.season.coins||0)/2);
+    res.duo={n:u2.name,coins:d1-Math.ceil(d1/2)};
+    if(res2&&res2.items&&res2.items.length) res.items2=(res.items2||[]).concat(res2.items.map(n=>u2.name+': '+n));
+  } else res.duo={n:u2.name,coins:0};
+  gs.done=true;
+  saveStore();
+}
+function ssnRec1(gs,u,partner){
+  if(!u) return;
   gs.done=true;
   const win=G.winner===0,ts=tsOf(u),run=ts.run;if(!run) return;
   const bp=u.bp,un0=bp.unl.slice();
@@ -3851,8 +3989,8 @@ function ssnRecord(){
   }
   res.items=ssnItemNames(bp,un0);
   u.bp=normBp(u.bp);
-  ui.ssnRes=res;
-  ui.ssnView=gs.fin?'fin':'ev'+gs.e;
+  if(!partner){ui.ssnRes=res;ui.ssnView=gs.fin?'fin':'ev'+gs.e;}
+  return res;
 }
 const tsStage=(R,w)=>w>=R?'Sieger':['Sieger','Finalist','Halbfinale','Viertelfinale','Achtelfinale','Runde der letzten 32'][Math.min(5,R-w)];
 function ssnResultHtml(){
@@ -3860,6 +3998,7 @@ function ssnResultHtml(){
   const parts=[];
   if(R.skip) parts.push(`<div class="cres"><b>${esc(R.evName)} ${R.out?'ohne dich':'ausgelassen'}</b><div>Keine Punkte für dich.</div></div>`);
   else parts.push(`<div class="cres ${R.win?'win':''}"><b>${R.win?'Sieg':'Niederlage'} gegen ${esc(R.opp)}</b><div>${esc(R.evName)} · ${esc(R.round)}${R.evDone&&!R.fin?` · ${R.won} von ${R.R} Runden gewonnen`:''}</div>${R.evCoins>0?`<div>Event-Belohnung: +${R.evCoins} 🪙</div>`:''}</div>`);
+  if(R.duo) parts.push(`<div class="cres"><b>👥 Duo mit ${esc(R.duo.n)}</b><div>${R.evDone?'Turnierfortschritt zählt für beide. Turnier-Coins geteilt (jeder bekommt die Hälfte).':'Turnierfortschritt zählt für beide.'}</div></div>`);
   const its=(R.items||[]).concat(R.items2||[]);
   if(its.length) parts.push(`<div class="cres win"><b>Neue Kosmetik</b>${its.map(n=>`<div>${esc(n)}</div>`).join('')}</div>`);
   if(R.season){const S=R.season;
@@ -3909,6 +4048,7 @@ function ssnEventPage(run,e){
       const mc=tsCfg(cur);
       const head=cur.fin?'Tour-Finale':cur.plate?'Ersatzturnier: Du bist Platz '+cur.yr+' und im Hauptturnier nicht dabei':(cur.ev.f<32?'Du bist mit Platz '+cur.yr+' qualifiziert':'Alle 32 spielen mit');
       out+=`<div class="cres"><b>${esc(head)}</b><div>${esc(tsRoundName(cur.R,cur.r))} gegen <b>${esc(cur.opp.name)}</b><br>${tsFmtText(mc)}${cur.r>0?'<br>Bisher '+cur.r+' Runde'+(cur.r>1?'n':'')+' gewonnen':''}</div></div>
+      ${ssnDuoHtml(run,cur)}
       <button class="primary" data-act="ssn-play">${cur.r===0?(cur.fin?'Finale spielen':cur.plate?'Ersatzturnier spielen':'Event starten'):'Nächste Runde spielen'}</button>
       ${!cur.fin&&cur.r===0?`<button class="ghost" style="width:100%;margin-top:8px" data-act="ssn-skip">Event auslassen (0 Punkte)</button>`:''}`;
     }
@@ -4963,7 +5103,10 @@ function routesHTML(g,p){
   const c=g.cfg,left=3-g.turn.length;
   if(g.phase!=='throw'||!isX01(c.mode)||p.out==='straight'||!p.started||p.bot||left<1||ui.cfg.hints===false) return `<div class="routes"></div>`;
   const rs=checkoutRoutes(p.score,left,hintFav(p),is121(c.mode)?3:(ui.cfg.hintsN||2),p.out==='master');
-  if(!rs.length) return `<div class="routes">${p.score<=170?`<span class="noroute">Kein Checkout mit ${left} Dart${left>1?'s':''} möglich</span>`:''}</div>`;
+  if(!rs.length){
+    const adv=is121(c.mode)?null:setupAdvice(p.score,left,p.out==='master');
+    return `<div class="routes">${p.score<=170?`<span class="noroute">Kein Checkout mit ${left} Dart${left>1?'s':''}</span>`:''}${adv?`<span class="noroute">Aufbau:</span>`+setupHTML(adv):''}</div>`;
+  }
   return `<div class="routes">${rs.map((r,i)=>`<span class="route ${i?'alt':''} ${r.fav?'fav':''}">${r.darts.map(lbl).join(' ')}</span>`).join('')}</div>`;
 }
 
@@ -5007,7 +5150,7 @@ function renderGame(){
       const add=ui.input==='cam'&&!watch&&g.phase==='throw'&&i===g.turn.length;
       return `<div class="slot empty ${add?'tap':''} ${add&&ui.addDart?'edit':''}" ${add?'data-act="dart-add"':''}><div class="l">${add?'＋':'–'}</div><div class="v">${add?'nachtragen':''}</div></div>`;
     }
-    const tap=(g.phase==='throw'||g.phase==='review')&&!watch;
+    const tap=(g.phase==='throw'||g.phase==='review'||(ui.legWait&&(g.phase==='legover'||g.phase==='over')))&&!watch&&!g.bot;
     return `<div class="slot ${d.void?'void':''} ${d.bust?'bust':''} ${tap?'tap':''} ${ui.edit===i&&tap?'edit':''}" ${tap?`data-act="dart-edit" data-v="${i}"`:''}><div class="l">${lbl(d)}</div><div class="v">${x||c.mode==='high'?(d.void?'zählt nicht':fmt(d)):''}</div></div>`;
   }).join('');
 
@@ -5020,7 +5163,7 @@ function renderGame(){
   else if(ui.edit!=null&&(g.phase==='throw'||review)&&!watch) msg=`Wurf ${ui.edit+1} ändern: neuen Wurf eingeben`;
   else if(review) msg=watch?`${esc(p.name)}: Aufnahme beendet`:(g.cfg.auto&&HOLD.ms>0?'Bitte prüfen – gleich geht es weiter. Zum Ändern auf einen Wurf tippen.':'Darts ziehen, dann „Weiter“');
   else if(g.phase==='throw'){
-    msg=watch?`${esc(p.name)} wirft …`:`${esc(p.name)} ist dran`;
+    msg=watch?`${esc(mName(p))} wirft …`:`${esc(mName(p))} ist dran`;
     if(r121) msg+=` · Aufnahme ${p.turnNo+1}/3`;
     if(kill) msg+=p.killer?' · Killer':` · Doppel ${p.num} zum Killer`;
   }
@@ -6407,7 +6550,13 @@ root.addEventListener('click',e=>{
   else if(a==='mult'){ui.mult=+v;}
   else if(a==='input'){ui.input=v;ui.addDart=false;ui.edit=null;}
   else if(a==='clang'){ui.cfg.lang=v;saveSetup();}
-  else if(a==='dart-edit'){const i=+v;ui.edit=ui.edit===i?null:i;ui.addDart=false;}
+  else if(a==='dart-edit'){
+    const i=+v;
+    if(ui.legWait&&(G.phase==='legover'||G.phase==='over')){
+      /* Leg-Gewinn zurueck in die Pruefung der Aufnahme, dann den angetippten Dart bearbeiten */
+      if(canUndo()){ui.legWait=false;undo();if(typeof AC!=='undefined'&&AC.det) AC.det.cleared=Date.now();ui.edit=i;ui.addDart=false;}
+    } else {ui.edit=ui.edit===i?null:i;ui.addDart=false;}
+  }
   else if(a==='voice'){ui.cfg.voice=v;if(REC.on)micStop();saveSetup();}
   else if(a==='off-load'){offLoad();return;}
   else if(a==='ctest'){unlockSpeech();say(CL().test,{flush:true});}
@@ -6492,8 +6641,13 @@ root.addEventListener('change',e=>{
     sl.hc[d.hc]=d.hc==='start'?+e.target.value:e.target.value;
     sl.hc=cleanHc(sl.hc);saveSetup();render();
   }
+  else if(d.duo!==undefined){
+    const sl=ui.cfg.slots[+d.duo];sl.uid2=e.target.value||null;saveSetup();render();
+  }
+  else if(d.duot!==undefined){ui.ssnDuo=e.target.value||null;render();}
   else if(d.slot!==undefined){
     const i=+d.slot,v=e.target.value,sl=ui.cfg.slots[i];
+    if(sl&&sl.uid2&&(v===sl.uid2||v==='__bot'||v==='__remote')) sl.uid2=null;
     if(v==='__acc'){aaOpen(i);}
     else if(v==='__new'){ui.newSlot=i;ui.newText='';ui.err='';ui.focusNew=true;}
     else if(v==='__remote'){sl.remote=true;sl.bot=0;sl.uid=null;if(ui.newSlot===i)ui.newSlot=null;}
