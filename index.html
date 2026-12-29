@@ -1541,18 +1541,25 @@ function throwBull(r,fromBot,pos){
   g.lastText=`${p.name}: ${r<=R.bullIn?'Bull':r<=R.bullOut?'25':'daneben'}`;
   b.i++;
   if(b.i<b.queue.length){g.cur=b.queue[b.i];return;}
-  const min=Math.min(...b.queue.map(k=>b.res[k]));
-  const tied=b.queue.filter(k=>Math.abs(b.res[k]-min)<0.05);
-  if(tied.length>1){
-    b.queue=tied;b.i=0;b.res={};b.round++;g.cur=tied[0];
+  /* Rangliste nach Abstand zur Mitte bilden. Gleichstand an irgendeiner Stelle wird nur unter den Gleichen neu ausgeworfen. */
+  const srt=b.queue.slice().sort((x,y)=>b.res[x]-b.res[y]),groups=[];
+  srt.forEach(k=>{const lg=groups[groups.length-1];if(lg&&Math.abs(b.res[k]-b.res[lg[0]])<0.05) lg.push(k);else groups.push([k]);});
+  b.pend=groups.concat(b.pend?b.pend.slice(1):[]);
+  b.order=b.order||[];
+  while(b.pend.length&&b.pend[0].length===1){b.order.push(b.pend[0][0]);b.pend.shift();}
+  if(b.pend.length){
+    const tg=b.pend[0];
+    b.queue=tg;b.i=0;b.res={};b.round++;g.cur=tg[0];
     g.lastText='Gleichstand beim Ausbullen – nochmal';
     speak(CL().tie);
     return;
   }
-  b.winner=tied[0];g.cur=tied[0];g.phase='bullwin';
-  g.lastText=`Ausbullen: ${g.players[tied[0]].name} beginnt`;
-  speak(CL().begins(g.players[tied[0]].name));
+  g.ord=b.order.slice();
+  b.winner=g.ord[0];g.cur=g.ord[0];g.phase='bullwin';
+  g.lastText=g.ord.length>2?'Reihenfolge: '+g.ord.map(k=>g.players[k].name).join(', '):`Ausbullen: ${g.players[g.ord[0]].name} beginnt`;
+  speak(CL().begins(g.players[g.ord[0]].name));
 }
+function seatNext(g,i,k){const n=g.players.length;if(g.ord&&g.ord.length===n){const p=g.ord.indexOf(i);return g.ord[(p+k)%n];}return (i+k)%n;}
 /* nach der Einblendung des Ausbull-Gewinners (2 s) geht es los */
 function afterBull(){
   const g=G;
@@ -1702,7 +1709,7 @@ function gainLines(g){
 function legWon(i){
   const g=G,m=g.match,n=g.players.length;
   if(isStd(g.cfg.mode)){
-    const pw=g.players[i],first=(m.first+m.totalLegs)%n===i;
+    const pw=g.players[i],first=seatNext(g,m.first,m.totalLegs)===i;
     logAct([3,i]);
     if(pw.uid2) duoAcc(pw);
     pw.vis.push(g.turn.map(d=>[d.n,d.m]));if(pw.out==='double') pw.co=Math.max(pw.co||0,g.turnStart||0);
@@ -1733,7 +1740,7 @@ function nextLeg(){
   const g=G,m=g.match,c=g.cfg;
   if(g.legInfo&&g.legInfo.setWon){m.setNo++;m.legNo=1;} else m.legNo++;
   g.players.forEach(p=>resetLegPlayer(p,c));
-  g.cur=(m.first+m.totalLegs)%g.players.length;
+  g.cur=seatNext(g,m.first,m.totalLegs);
   g.turn=[];g.turnPts=0;g.bust=false;g.checked=false;g.phase='throw';g.turnStart=cur().score;g.marks=[];g.ev=[];
   g.lastText=`Neues Leg: ${cur().name} beginnt`;
   logAct([2,g.players.map(q=>q.score)]);g.al0=(g.al||[]).length;
@@ -1822,6 +1829,7 @@ function correctDart(i,d){
   const nd=Object.assign({n:d.n,m:d.m},d.pos?{pos:d.pos}:{},sid0?{sid:sid0}:{});
   if(netGate('correctDart',[i,{n:nd.n,m:nd.m,pos:nd.pos||null}])) return;
   if(sid0) acCorrected(sid0,nd);
+  if(sid0){try{psCorrected(sid0,nd);}catch(e){}}
   const ds=G.turn.map(x=>Object.assign({n:x.n,m:x.m},x.pos?{pos:x.pos}:{},x.sid?{sid:x.sid}:{}));
   ds[i]=nd;
   if(HIST.length<ds.length) return;
@@ -1872,6 +1880,7 @@ function nextPlayer(){
     const tp=g.bust?0:g.turnPts;
     p.hi=Math.max(p.hi||0,tp);
     if(tp===180) p.n180=(p.n180||0)+1; else if(tp>=140) p.n140=(p.n140||0)+1; else if(tp>=100) p.n100=(p.n100||0)+1;
+    try{hlVisit(p,tp,g);}catch(e){}
   }
   if(isStd(m)&&g.turn.length<3) p.darts+=3-g.turn.length;
   if(isX01(m)) p.last=g.bust?0:g.turnPts;
@@ -1908,7 +1917,7 @@ function nextPlayer(){
   g.lastText=txt;
   if(advance){
     const n=g.players.length;
-    do{g.cur=(g.cur+1)%n;}while(m==='killer'&&g.players[g.cur].lives<=0);
+    do{g.cur=seatNext(g,g.cur,1);}while(m==='killer'&&g.players[g.cur].lives<=0);
   }
   g.turn=[];g.turnPts=0;g.bust=false;g.ev=[];g.phase='throw';
   g.turnStart=cur().score;
@@ -1987,12 +1996,20 @@ function unlockSpeech(){
   if(!SPK.ok||SPK.unlocked) return;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);SPK.unlocked=true;}catch(e){}
 }
+/* Rest nur ansagen, wenn der Spieler ihn mit seinen naechsten 3 Darts ausmachen kann */
+function callCanCheck(p){
+  try{
+    const sc=p.score,out=p.out||(G.cfg.doubleOut?'double':'straight');
+    if(!(sc>=1)) return false;
+    if(out==='straight') return sc<=180;
+    return sc>=2&&sc<=170&&suMin(sc,out==='master').d<=3;
+  }catch(e){return false;}
+}
 function callTurn(name,wasBust,pts){
   const c=CL(),m=G.cfg.mode;
   if(isX01(m)&&!is121(m)){
     if(!wasBust) speak(pts===180?c.s180:pts===0?c.zero:String(pts));
-    if(ui.cfg.callRest&&isStd(m)) speak(c.rest(mName(cur()),cur().score));
-    else speak(c.next(mName(cur())));
+    if(ui.cfg.callRest&&isStd(m)&&callCanCheck(cur())) speak(c.rest(mName(cur()),cur().score));
   } else if(is121(m)){
     speak(c.target(mName(cur()),cur().target));
   } else if(G.players.length>1) speak(c.next(mName(cur())));
@@ -2174,8 +2191,21 @@ async function vcPump(){
 }
 function vcCancel(){VC.q.length=0;}
 /* ---- Aufnehmen ---- */
+const MIC_MSG='Das Mikrofon ist für Treble nicht freigegeben. Tippe auf „App-Einstellungen öffnen“, dann auf Berechtigungen und erlaube dort das Mikrofon.';
+function micEnsure(){
+  const T=window.TrebleUSB;
+  if(!T||!T.micGranted||!T.micRequest) return Promise.resolve(true);
+  try{if(T.micGranted()) return Promise.resolve(true);}catch(e){return Promise.resolve(true);}
+  return new Promise(res=>{
+    let done=false;const fin=v=>{if(done) return;done=true;window.__micResult=null;res(!!v);};
+    window.__micResult=fin;setTimeout(()=>fin(false),60000);
+    try{T.micRequest();}catch(e){fin(false);}
+  });
+}
 async function vcStart(name){
   if(VC.rec) return;
+  VC.micSet=false;
+  if(!(await micEnsure())){VC.rec=null;VC.msg=MIC_MSG;VC.micSet=!!(window.TrebleUSB&&window.TrebleUSB.openSettings);render();return;}
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
@@ -2190,7 +2220,14 @@ async function vcStart(name){
       render();
     };
     VC.rec={mr,name};mr.start(100);VC.msg='';render();
-  }catch(e){VC.rec=null;VC.msg='Kein Zugriff auf das Mikrofon. Bitte die Berechtigung erlauben.';render();}
+  }catch(e){
+    VC.rec=null;const nm=(e&&e.name)||'Fehler',T=window.TrebleUSB;
+    let why;
+    if(nm==='NotAllowedError'||nm==='SecurityError') why=(T&&T.micGranted&&T.micGranted())?'Android hat das Mikrofon erlaubt, die App-Ansicht lehnt es aber ab. Bitte die App einmal komplett schließen und neu öffnen.':MIC_MSG;
+    else if(nm==='NotFoundError') why='Es wurde kein Mikrofon gefunden.';
+    else if(nm==='NotReadableError') why='Das Mikrofon wird gerade von einer anderen App benutzt. Bitte andere Apps schließen.';
+    else why='Aufnahme nicht möglich ('+nm+(e&&e.message?': '+e.message:'')+').';
+    VC.msg=why;VC.micSet=!!(T&&T.openSettings);render();}
 }
 function vcStop(){if(VC.rec&&VC.rec.mr.state!=='inactive'){try{VC.rec.mr.stop();}catch(e){}}}
 function vcUsers(){return STORE.users.filter(u=>!u.guest);}
@@ -2215,7 +2252,7 @@ function renderVoice(){
     const ready=VC_REQ.every(k=>VC.have[k]);
     body=`<div class="slabel">Benutzer</div><select data-vcuser>${us.map(u=>`<option value="${esc(u.id)}" ${u.id===VC.uid?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
     <div class="uhint">${done} von ${VC_REQ.length} Punktansagen aufgenommen${ready?' · bereit':''}. Jede mit drei Darts erreichbare Punktzahl von 1 bis 180 wird einzeln eingesprochen, die 180 darfst du richtig laut rufen. Die Bausteine am Ende sind optional.</div>
-    ${VC.msg?`<div class="banner">${esc(VC.msg)}</div>`:''}
+    ${VC.msg?`<div class="banner">${esc(VC.msg)}</div>`:''}${VC.micSet?`<button class="primary" data-act="open-app-settings">App-Einstellungen öffnen</button>`:''}
     <div class="row"><button class="go" data-act="vc-guide">Der Reihe nach aufnehmen</button></div>${card}
     <label class="chk"><input type="checkbox" data-vcon ${VC.cfg.on===VC.uid?'checked':''} ${ready?'':'disabled'}> Diese Stimme als Caller verwenden</label>
     <div class="uhint">${ready?'Namen und Sätze wie „… ist dran“ spricht weiterhin die Systemstimme.':'Zum Einschalten erst alle ${VC_REQ.length} Punktansagen aufnehmen.'}</div>${list}`;
@@ -2399,6 +2436,7 @@ async function offStart(){
   REC.on=true;REC.err='';render();
   if(!(await offLoad())){REC.on=false;REC.err=OFFV.err;render();return;}
   try{
+    if(!(await micEnsure())){REC.on=false;REC.err=MIC_MSG;render();return;}
     const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
     if(!REC.on){st.getTracks().forEach(t=>t.stop());return;}
     const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
@@ -3066,7 +3104,7 @@ function formatText(c){
 }
 
 /* ---------- Navigation & Bildschirme ---------- */
-const HDR_ICO={dbl:'dbl',plan:'plan',sc:'sc',wk:'wk',ghost:'ghost',tourhub:'tourhub',tour:'tourhub',duels:'duels',pfad:'pfad',stats:'stats',career:'career',cartour:'career',ssn:'ssn',char:'char',profiles:'players',join:'join',settings:'gear',account:'players',me:'players',rating:'stats',replays:'clock',replay:'clock',h100:'h100'};
+const HDR_ICO={coach:'coach',cdrill:'coach',heat:'heat',hl:'hl',dbl:'dbl',plan:'plan',sc:'sc',wk:'wk',ghost:'ghost',tourhub:'tourhub',tour:'tourhub',duels:'duels',pfad:'pfad',stats:'stats',career:'career',cartour:'career',ssn:'ssn',char:'char',profiles:'players',join:'join',settings:'gear',account:'players',me:'players',rating:'stats',replays:'clock',replay:'clock',h100:'h100'};
 const hdrIco=()=>{const k=HDR_ICO[typeof ui!=='undefined'?ui.screen:''];return k?`<span class="hi" style="--c:${modeCol(k)}">${modeIco(k)}</span>`:'';};
 const hdr=(title,back,right)=>`<div class="top"><div class="ttl">${back?`<button class="bk" data-act="${back}" aria-label="Zurück">‹</button>`:''}${hdrIco()}<h1>${title}</h1></div>${right||''}</div>`;
 const fmtDate=t=>{try{const d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
@@ -3105,7 +3143,7 @@ const MODE_ICO={
   pfad:['p','pfad','challenge'],ssn:['p','ssn','season'],high:['p','high','score'],clock:['p','clock','train'],dbl:['p','dbl','train'],plan:['p','plan','train'],
   sc:['p','sc','train'],wk:['p','wk','train'],ghost:['p','ghost','train'],cricket:['p','cricket','multi'],killer:['p','killer','multi'],
   tourhub:['p','bracket','multi'],duels:['p','duel','online'],stats:['p','stats','score'],join:['p','join','online'],
-  gear:['p','gear','train'],career:['p','career','challenge'],char:['p','char','multi'],players:['p','players','online'],start:['p','start','classic']
+  gear:['p','gear','train'],coach:['p','sc','train'],heat:['p','stats','score'],hl:['p','ghost','train'],career:['p','career','challenge'],char:['p','char','multi'],players:['p','players','online'],start:['p','start','classic']
 };
 const modeIco=k=>{const m=MODE_ICO[k];if(!m) return '';return m[0]==='num'?IC.num(m[1]):IC.p(ICP[m[1]]);};
 const modeCol=k=>{const m=MODE_ICO[k];return m?'var(--c-'+m[2]+')':'var(--accent)';};
@@ -4228,6 +4266,7 @@ function pfUndo(){
 }
 function pfEndVisit(){
   const r=PF.run;if(!r||r.res||!r.d.length||r.d.length%3===0) return;
+  r.d[r.d.length-1].ev=1;
   while(r.d.length%3) r.d.push({n:0,m:0,pad:1});
   const ch=PF_LV[r.lvl-1],e=pfEval(ch,r.d);
   if(e.st==='win') pfWin(r.lvl,r); else if(e.st==='fail') r.res='fail';
@@ -4263,6 +4302,26 @@ function pfRecord(){
   const darts=G.players[0].darts,ok=G.winner===0&&darts<=gp.max;
   if(ok){PF.res=null;pfWin(gp.lvl,null);PF.res=Object.assign({},PF.res,{darts});}
   else PF.res={ok:false,lvl:gp.lvl,darts,leg:true,max:gp.max};
+}
+function pfUnwin(r){
+  const u=charUser();if(!u||!r||r.res!=='win') return;
+  const w=r.reward||{};u.bp=normBp(u.bp);
+  if(w.coins){
+    u.bp.ce=Math.max(0,u.bp.ce-w.coins);
+    if(w.item){const it=PF_ITEMS.find(x=>x.l===r.lvl);if(it) u.bp.unl=u.bp.unl.filter(x=>x!==it.id);}
+    if(u.bp.pf===r.lvl) u.bp.pf=r.lvl-1;
+    u.bp=normBp(u.bp);saveStore();cloudPushSoon();
+  }
+  r.res=null;r.reward=null;PF.res=null;
+}
+function pfReplay(j,hit){
+  const r=PF.run;if(!r||!r.d[j]||r.d[j].pad) return;
+  if(r.res==='win') pfUnwin(r);
+  let ji=0;for(let k=0;k<j;k++) if(!r.d[k].pad) ji++;
+  const real=r.d.filter(x=>!x.pad).map(x=>Object.assign({},x));
+  real[ji]=Object.assign({},hit,real[ji].ev?{ev:1}:{});
+  r.d=[];r.res=null;r.reward=null;
+  for(const x of real){if(r.res) break;pfAdd(x);if(x.ev) pfEndVisit();}
 }
 function pfPadHTML(r,ch){
   const m=ui.pfM||1,nums=[...Array(20)].map((_,i)=>i+1);
@@ -4325,8 +4384,8 @@ function renderPfad(){
     ${next}<h2>Meilensteine</h2><div class="hscroll">${ms}</div>${list}</div>`;
 }
 
-const TAB_SCREENS=['pfad','ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
-const TAB_OF=s=>({pfad:'pfad',ssn:'ssn',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
+const TAB_SCREENS=['coach','heat','hl','pfad','ssn','home','modes','h100','char','me','stats','settings','profiles','account','career','cartour','dbl','plan','sc','wk','rating','tourhub','tour','ghost','duels','replays','replay'];
+const TAB_OF=s=>({pfad:'pfad',ssn:'ssn',home:'home',modes:'modes',career:'career',cartour:'career',dbl:'modes',plan:'modes',sc:'modes',wk:'modes',rating:'me',replays:'me',replay:'me',tourhub:'modes',tour:'modes',ghost:'modes',duels:'modes',coach:'modes',heat:'modes',hl:'modes',h100:'h100',char:'char',profiles:'players'}[s]||'me');
 const TAB_ICON={
   home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   modes:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
@@ -4672,6 +4731,7 @@ function renderModes(){
   const sec=(t,c,body)=>`<section class="msec" style="--c:var(--c-${c})"><h2><i></i>${t}</h2><div class="mgrid">${body}</div></section>`;
   root.innerHTML=`<div class="wrap">${hdr('Spielmodus','')}
     ${sec('Klassisch','classic',['301','501','701'].map(pm).join(''))}
+    ${psOk()?sec('Coach','train',mo('go-coach','','coach','Coach','Persönliche Übungen und Challenges aus deinem Wurfbild')+mo('go-heat','','heat','Wurfbild','Heatmap, Streuung und Zielhilfe')+mo('go-hl','','hl','Highlights','Deine besten Momente als Clips')):''}
     ${sec('Challenge','challenge',mo('go-pfad','','pfad','Pfad','100 Level, von ganz leicht bis außergewöhnlich schwer'))}
     ${sec('Saison','season',mo('go-ssn','','ssn','Die Tour','12 Events, Rangliste und Finale, fünf Schwierigkeitsgrade'))}
     ${sec('Punktejagd','score',pm('high'))}
@@ -4687,7 +4747,7 @@ function renderSettings(){
     <h2>Erklärungen</h2>
     <label class="chk"><input type="checkbox" data-opt="help" ${c.help!==false?'checked':''}> Erklärungen und Beschreibungen anzeigen</label>
     <div class="uhint">Ausgeschaltet blendet die App alle Beschreibungstexte, Spielregeln und Hinweise aus. Zahlen, Ergebnisse und Fehlermeldungen bleiben sichtbar.</div>
- <h2>Spielhilfen</h2>
+ <h2>Spielhilfen</h2><div style="margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:#2a3a2a;color:#9fe3a8;font-weight:700">Treble Version 52 (ohne Skins) – Ausbullen-Reihenfolge, Platz 3, Layout</div>
     <label class="chk"><input type="checkbox" data-opt="hints" ${c.hints!==false?'checked':''}> Checkout-Vorschläge anzeigen</label>
     ${c.hints!==false?`<label class="chk"><input type="checkbox" data-opt="hintsPersonal" ${c.hintsPersonal?'checked':''}> Alternativen nach meiner Doppelquote sortieren</label>
     <div class="slabel">Anzahl der Vorschläge</div>
@@ -4697,7 +4757,7 @@ function renderSettings(){
     <h2>Ansage (Master Caller)</h2>
     <label class="chk"><input type="checkbox" data-opt="caller" ${c.caller?'checked':''}> Master Caller (Punkte werden angesagt)</label>
     ${c.caller?`<label class="chk"><input type="checkbox" data-opt="callDarts" ${c.callDarts?'checked':''}> Jeden Dart ansagen</label>
-    <label class="chk"><input type="checkbox" data-opt="callRest" ${c.callRest?'checked':''}> Restpunktzahl ansagen</label>`:''}
+    <label class="chk"><input type="checkbox" data-opt="callRest" ${c.callRest?'checked':''}> Restpunktzahl ansagen (nur wenn auscheckbar)</label>`:''}
     <div class="slabel">Sprache der Ansage</div>
     <div class="chips"><button class="chip ${c.lang==='de'?'on':''}" data-act="clang" data-v="de">Deutsch</button><button class="chip ${c.lang==='en'?'on':''}" data-act="clang" data-v="en">English</button></div>
     <div class="slabel" style="margin-top:14px">Stimme</div>
@@ -4882,6 +4942,7 @@ function renderSetup(){
     ${slots}
     ${hasRemote?`<div class="note xpl" style="text-align:left">Online-Spieler treten mit einem Raumcode bei und werfen an ihrem eigenen Board.</div>`:''}
     <div class="rules" style="margin-top:14px">Ansage: <b>${c.caller?'an':'aus'}</b> · Spracheingabe: <b>${c.voice==='offline'?'offline':'Browser'}</b> <button class="ghost sm" style="margin-left:6px" data-act="go-settings">Ändern</button></div>
+    ${acSetupHint()}
     <button class="primary" data-act="${hasRemote?'host-open':'start'}">${hasRemote?'🌐 Raum erstellen':'Spiel starten'}</button>
     <button class="ghost" style="width:100%;margin-top:10px" data-act="join-open">🌐 Raum beitreten</button>
     ${aaModal()}
@@ -5023,7 +5084,7 @@ function renderStats(){
   root.innerHTML=`<div class="wrap">
     ${hdr('Statistik','go-me')}
     ${banner()}
-    <div class="row" style="margin-bottom:10px"><button class="ghost" data-act="go-replays">Spielwiederholung</button><button class="ghost" data-act="go-rating">Rating</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="ghost" data-act="go-replays">Spielwiederholung</button><button class="ghost" data-act="go-rating">Rating</button>${psOk()?'<button class="ghost" data-act="go-heat">Wurfbild</button>':''}</div>
     <div>${cards}</div>
     ${modal}${fieldModal()}
   </div>`;
@@ -5075,7 +5136,7 @@ function cricketTable(){
     const lg=multi?` <small>${g.match.setsToWin?`${g.match.setsWon[i]}·`:''}${g.match.legsWon[i]}</small>`:'';
     return `<tr class="${i===g.cur&&g.phase==='throw'?'act':''}"><td class="nm"><span class="dot" style="background:${PCOL[i]}"></span>${esc(p.name)}${lg}</td><td class="sc">${p.score}</td>${NUMS.map(n=>{
       const m=p.marks[n];
-      return `<td><span class="pips ${m>=3?'closed':''}">${[1,2,3].map(j=>`<span class="pip ${m>=j?'on':''}"></span>`).join('')}</span></td>`;
+      return `<td><span class="cmk ${m>=3?'closed':m>0?'on':''}">${m>=3?'\u2297':m===2?'\u2715':m===1?'\u2571':'\u00b7'}</span></td>`;
     }).join('')}</tr>`;
   }).join('');
   return `<table class="cr"><colgroup><col style="width:27%"><col style="width:13%">${NUMS.map(()=>'<col style="width:8.57%">').join('')}</colgroup>${head}${rows}</table>`;
@@ -5341,6 +5402,8 @@ function saveTours(){try{localStorage.setItem('dart-tours',JSON.stringify(TOURS.
 const TS={kind:'ko',mode:'501',out:'double',legs:3,dbl:false,pl:[],name:'',guest:'',bot:50,id:null,err:''};
 const tourById=id=>TOURS.find(t=>t.id===id)||null;
 const tourAvg=p=>p.bot?p.bavg:0;
+function tourAll(T){if(T.kind!=='ko') return T.fx;const r=T.rounds,l=r[r.length-1];return r.slice(0,-1).flat().concat(T.third?[T.third]:[],l);}
+function tourPodium(T){const f=T.rounds[T.rounds.length-1][0],P=i=>i!=null&&T.pl[i]?esc(T.pl[i].n):'?';let s='<div class="rules">\u{1F948} Zweiter: <b>'+P(f.w===0?f.b:f.a)+'</b>';if(T.third&&T.third.w>=0) s+=' · \u{1F949} Dritter: <b>'+P(T.third.w===0?T.third.a:T.third.b)+'</b>';return s+'</div>';}
 function tourSim(T,a,b){
   const need=Math.ceil(T.legs/2),pa=Math.pow(a.bot?a.bavg:45,3),pb=Math.pow(b.bot?b.bavg:45,3),p=pa/(pa+pb);
   let la=0,lb=0;while(la<need&&lb<need){if(Math.random()<p) la++;else lb++;}
@@ -5354,6 +5417,7 @@ function tourBuild(cfg){
     let size=2;while(size<n) size*=2;
     const r0=[];for(let i=0;i<size/2;i++){const a=idx[i],bi=size-1-i;r0.push({a,b:bi<n?idx[bi]:null,w:-1,la:0,lb:0});}
     T.rounds=[r0];for(let s=size/4;s>=1;s/=2){const r=[];for(let i=0;i<s;i++) r.push({a:null,b:null,w:-1,la:0,lb:0});T.rounds.push(r);}
+    if(n>=4) T.third={a:null,b:null,w:-1,la:0,lb:0};
   } else {
     const ps=idx.slice();if(ps.length%2) ps.push(null);
     const m=ps.length,fx=[];
@@ -5372,22 +5436,23 @@ function tourAdvance(T){
   let ch=true,g=0;
   while(ch&&g++<200){
     ch=false;
-    const all=T.kind==='ko'?T.rounds.flat():T.fx;
+    const all=tourAll(T);
     if(T.kind==='ko') T.rounds.forEach((rd,ri)=>rd.forEach((m,j)=>{
       if(m.w<0&&ri===0&&m.a!=null&&m.b==null){m.w=0;ch=true;}
       if(m.w>=0&&T.rounds[ri+1]){const nx=T.rounds[ri+1][j>>1],k=j%2?'b':'a',win=m.w===0?m.a:m.b;if(nx[k]!==win){nx[k]=win;ch=true;}}
     }));
+    if(T.third&&T.rounds.length>=2) T.rounds[T.rounds.length-2].forEach((m,j)=>{if(m.w>=0){const lo=m.w===0?m.b:m.a,k=j%2?'b':'a';if(T.third[k]!==lo){T.third[k]=lo;ch=true;}}});
     all.forEach(m=>{
       if(m.w>=0||m.a==null||m.b==null) return;
       const a=T.pl[m.a],b=T.pl[m.b];
       if(a.bot&&b.bot){const r=tourSim(T,a,b);m.w=r.w;m.la=r.la;m.lb=r.lb;ch=true;}
     });
   }
-  if(T.kind==='ko'){const f=T.rounds[T.rounds.length-1][0];if(f.w>=0){T.done=true;T.champ=f.w===0?f.a:f.b;}}
+  if(T.kind==='ko'){const f=T.rounds[T.rounds.length-1][0];if(f.w>=0){T.champ=f.w===0?f.a:f.b;T.done=!T.third||T.third.w>=0;}}
   else if(T.fx.every(f=>f.w>=0)){T.done=true;T.champ=tourTable(T)[0].i;}
 }
 function tourNextMatch(T){
-  const all=T.kind==='ko'?T.rounds.flat():T.fx;
+  const all=tourAll(T);
   return all.find(m=>m.w<0&&m.a!=null&&m.b!=null)||null;
 }
 const tourRoundName=(T,m)=>{
@@ -5407,7 +5472,7 @@ function tourPlay(T){
 function tourRecord(){
   const gt=G&&G.tour;if(!gt||gt.done||G.phase!=='over') return;
   const T=tourById(gt.id);gt.done=true;if(!T) return;
-  const all=T.kind==='ko'?T.rounds.flat():T.fx;
+  const all=tourAll(T);
   const m=all.find(x=>x.w<0&&x.a===gt.a&&x.b===gt.b);if(!m) return;
   m.w=G.winner===0?0:1;m.la=G.match.legsWon[0];m.lb=G.match.legsWon[1];
   tourAdvance(T);
@@ -5420,7 +5485,7 @@ function tourPay(T){
   T.pl.forEach((p,i)=>{
     const u=p.uid&&findUser(p.uid);if(!u) return;
     const champ=T.champ===i,n=T.pl.length;
-    const matches=(T.kind==='ko'?T.rounds.flat():T.fx).filter(m=>(m.a===i||m.b===i)&&m.w>=0).length;
+    const matches=tourAll(T).filter(m=>(m.a===i||m.b===i)&&m.w>=0).length;
     let want=Math.min(60,10*matches)+(champ?40+15*n:0);
     u.st.tr.p++;if(champ) u.st.tr.w++;
     const got=socialCoins(u,want);
@@ -5454,7 +5519,7 @@ function renderTour(){
   const mrow=(m,round)=>{const a=m.a!=null?P(m.a).n:'?',b=m.b!=null?P(m.b).n:'?',done=m.w>=0;
     return `<div class="clad ${done?'won':nm===m?'now':''}"><b style="min-width:0;flex:1">${esc(a)}</b><span style="text-align:center;flex:0 0 70px">${done?`<b>${m.la} : ${m.lb}</b>`:'–'}</span><b style="min-width:0;flex:1;text-align:right">${esc(b)}</b></div>`;};
   let body='';
-  if(T.kind==='ko') body=T.rounds.map((rd,ri)=>{const left=T.rounds.length-ri,nm2=left===1?'Finale':left===2?'Halbfinale':left===3?'Viertelfinale':'Runde '+(ri+1);return `<h2>${nm2}</h2>`+rd.filter(m=>!(m.b==null&&m.a!=null&&ri===0)).map(m=>mrow(m)).join('');}).join('');
+  if(T.kind==='ko') body=T.rounds.map((rd,ri)=>{const left=T.rounds.length-ri,nm2=left===1?'Finale':left===2?'Halbfinale':left===3?'Viertelfinale':'Runde '+(ri+1);return (left===1&&T.third?'<h2>Spiel um Platz 3</h2>'+mrow(T.third):'')+`<h2>${nm2}</h2>`+rd.filter(m=>!(m.b==null&&m.a!=null&&ri===0)).map(m=>mrow(m)).join('');}).join('');
   else {
     const tb=tourTable(T);
     body=`<h2>Tabelle</h2><table class="stbl"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>N</th><th>Legs</th><th>Pkt</th></tr>${tb.map((x,k)=>`<tr><td>${k+1}</td><td>${esc(P(x.i).n)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.l}</td><td>${x.lw}:${x.ll}</td><td><b>${x.pt}</b></td></tr>`).join('')}</table><h2>Spielplan</h2>`+T.fx.map(m=>mrow(m)).join('');
@@ -5462,7 +5527,7 @@ function renderTour(){
   const notes=ui.tourNotes&&ui.tourNotes.length?`<div class="cres win">${ui.tourNotes.map(esc).join('<br>')}</div>`:'';
   root.innerHTML=`<div class="wrap">${hdr(esc(T.name),'tour-back')}${notes}
     <div class="rules">${T.kind==='ko'?'K.-o.-Turnier':'Liga'} · ${T.mode} · ${T.out==='double'?'Double-Out':'Straight-Out'} · Best of ${T.legs}</div>
-    ${T.done?`<div class="cres win"><b>🏆 ${esc(P(T.champ).n)} ist ${T.kind==='ko'?'Turniersieger':'Meister'}!</b></div>`:nm?`<div class="rules">Nächstes Spiel: <b>${esc(P(nm.a).n)}</b> gegen <b>${esc(P(nm.b).n)}</b></div><button class="primary" style="margin-top:0" data-act="tour-play">Spiel starten</button>`:''}
+    ${T.done?`<div class="cres win"><b>🏆 ${esc(P(T.champ).n)} ist ${T.kind==='ko'?'Turniersieger':'Meister'}!</b></div>${T.kind==='ko'?tourPodium(T):''}`:nm?`<div class="rules">Nächstes Spiel: <b>${esc(P(nm.a).n)}</b> gegen <b>${esc(P(nm.b).n)}</b></div><button class="primary" style="margin-top:0" data-act="tour-play">Spiel starten</button>`:''}
     ${body}<button class="ghost" style="width:100%;margin-top:16px" data-act="tour-del" data-v="${T.id}">Turnier löschen</button></div>`;
 }
 function tsAdd(p){if(TS.pl.length>=8){TS.err='Es sind höchstens 8 Teilnehmer möglich.';return;}TS.err='';TS.pl.push(p);}
@@ -6226,6 +6291,7 @@ function navBack(){
   if(ui.fv){ui.fv=null;return 'keep';}
   if(ui.askMenu){ui.askMenu=false;return 'keep';}
   if(ui.screen==='pfad'&&PF.run){PF.run=null;return 'keep';}
+  if(ui.screen==='cdrill'){CD.run=null;ui.screen='coach';ui.feedFix=null;return 'keep';}
   if(ui.screen==='ssn'&&ui.ssnView&&ui.ssnView!=='hub'){ui.ssnView='hub';ui.ssnRes=null;return 'keep';}
   /* 2. im Spiel: Menü öffnen oder beendetes Spiel verlassen */
   if(ui.screen==='game'&&G){
@@ -6284,7 +6350,7 @@ function actCard(){
 function render(){
   navTrack();
   if(typeof document!=='undefined'&&document.body&&document.body.classList) document.body.classList.toggle('nohelp',ui.cfg.help===false);
-  ({home:renderHome,voice:renderVoice,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,pfad:renderPfad,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin,cams:renderCams,camcal:renderCamCal,camview:renderCamView}[ui.screen]||renderGame)();
+  ({home:renderHome,voice:renderVoice,modes:renderModes,setup:renderSetup,settings:renderSettings,account:renderAccount,admin:renderAdmin,profiles:renderProfiles,stats:renderStats,char:renderChar,career:renderCareer,cartour:renderCarTour,ssn:renderSsn,pfad:renderPfad,dbl:renderDbl,plan:renderPlan,sc:renderSc,wk:renderWk,rating:renderRating,replays:renderReplays,replay:renderReplay,tourhub:renderTourHub,tour:renderTour,ghost:renderGhost,duels:renderDuels,h100:renderH100,me:renderMe,lobby:renderLobby,join:renderJoin,cams:renderCams,camcal:renderCamCal,camview:renderCamView,heat:renderHeat,coach:renderCoach,cdrill:renderCDrill,hl:renderHl}[ui.screen]||renderGame)();
   acSync();
   actSaveGame();
   try{if(document.documentElement&&document.documentElement.setAttribute) document.documentElement.setAttribute('data-theme',themeOf(ui.cfg.theme));}catch(e){}
@@ -6337,7 +6403,8 @@ root.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');
   if(!t) return;
   const a=t.dataset.act,v=t.dataset.v;
-  if(a==='mode'){ui.cfg.mode=v;if(v==='killer'&&ui.cfg.players<2)ui.cfg.players=2;saveSetup();}
+  if(coachAct(a,v,t)){}
+  else if(a==='mode'){ui.cfg.mode=v;if(v==='killer'&&ui.cfg.players<2)ui.cfg.players=2;saveSetup();}
   else if(a==='players'){ui.cfg.players=ui.cfg.mode==='killer'?Math.max(2,+v):+v;ui.newSlot=null;saveSetup();}
   else if(a==='lives'){ui.cfg.lives=+v;saveSetup();}
   else if(a==='hcopen'){ui.hcOpen=ui.hcOpen===+v?null:+v;}
@@ -6360,6 +6427,7 @@ root.addEventListener('click',e=>{
   else if(a==='cancelnew'){ui.newSlot=null;ui.err='';}
   else if(a==='stats'||a==='go-stats'){ui.screen='stats';ui.msg='';ui.exportText='';ui.editUser=null;}
   else if(a==='go-modes'){ui.screen='modes';}
+  else if(a==='open-app-settings'){try{window.TrebleUSB.openSettings();}catch(e){}}
   else if(a==='go-voice'){ui.screen='voice';VC.idx=-1;VC.msg='';VC.uid=null;}
   else if(a.startsWith('vc-')){voiceAction(a,v);}
   else if(a==='act-resume'){actResume();}
