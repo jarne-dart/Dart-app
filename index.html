@@ -2510,7 +2510,9 @@ function resumeMic(){if(OFFV.rec) setTimeout(()=>{OFFV.paused=false;},300);if(RE
 /* Web-Version: ohne Kamera-Erkennung (die gibt es nur in der Android-App) */
 const AC={set:{},slots:[],det:null};
 const acAction=()=>false,acSync=()=>{},acPanel=()=>'',acLandHTML=()=>'',acSave=()=>{},acStartAll=()=>{},acStopAll=()=>{},camStop=()=>{},
- acFast=()=>false,acLegWaitWanted=()=>false,acCorrected=()=>{},acManual=()=>{},acUndone=()=>{},renderCams=()=>{},renderCamCal=()=>{},renderCamView=()=>{};
+ acFast=()=>false,acLegWaitWanted=()=>false,acCorrected=()=>{},acManual=()=>{},acUndone=()=>{},renderCams=()=>{},renderCamCal=()=>{},renderCamView=()=>{},
+ renderHeat=()=>{},renderCoach=()=>{},renderCDrill=()=>{},renderHl=()=>{},coachAct=()=>false,psOk=()=>false,psGame=()=>{},psCorrected=()=>{},psFeedHit=()=>{},
+ hlTick=()=>{},hlVisit=()=>{},hlDart=()=>{},cdFeed=()=>{},acSetupHint=()=>'';const CD={run:null};
 /* ================= Online-Spiel: jeder an seinem eigenen Board (WebRTC über PeerJS) ================= */
 /* Der Host führt das Spiel; Mitspieler schicken ihre Würfe an den Host, der den Stand an alle zurückgibt. */
 const NET={role:null,peer:null,conn:null,conns:{},code:'',me:null,cid:'',status:'',err:'',hl:0,lobby:[],last:'',applying:false,uo:''};
